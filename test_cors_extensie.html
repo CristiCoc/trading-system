@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Extensie CORS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .test-box {
+            background: #2a2a2a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+        .test-box.success { border-left-color: #22c55e; }
+        .test-box.error { border-left-color: #ef4444; }
+        .test-box.warning { border-left-color: #f59e0b; }
+        .result {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            margin: 10px 0;
+            font-size: 18px;
+        }
+        .status.pass { background: #22c55e; color: #000; }
+        .status.fail { background: #ef4444; color: #fff; }
+        .status.testing { background: #f59e0b; color: #000; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        button:hover { background: #2563eb; }
+        .checklist {
+            background: rgba(59, 130, 246, 0.1);
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .checklist li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Test Extensie CORS</h1>
+    <p>Acest test verifică dacă extensia CORS permite descărcarea datelor de la API-uri externe.</p>
+
+    <div class="test-box" id="mainBox">
+        <h2>📊 Status Extensie CORS</h2>
+        <div class="status testing" id="status">⏳ Se testează...</div>
+        <div class="result" id="result">Se pregătește testul...</div>
+        <button onclick="runTests()" style="margin-top: 15px;">🔄 Retestează</button>
+    </div>
+
+    <div class="checklist">
+        <h3>✅ Checklist Extensie CORS</h3>
+        <ol>
+            <li><strong>Extensia e instalată?</strong> Verifică în toolbar (puzzle icon)</li>
+            <li><strong>Extensia e activată?</strong> Butonul ar trebui să fie VERDE/ON</li>
+            <li><strong>Browser restartat?</strong> Închide complet și redeschide</li>
+            <li><strong>Permisiuni acordate?</strong> Verifică în settings extensiei</li>
+        </ol>
+    </div>
+
+    <script>
+        const APIs = [
+            {
+                name: 'CoinGlass ETF Data',
+                url: 'https://open-api.coinglass.com/public/v2/indicator/btc-etf-total-net-flow',
+                test: async (data) => {
+                    if (data && data.success && data.data && data.data.length > 0) {
+                        const netFlow = (data.data[0].netFlow / 1e6).toFixed(1);
+                        const date = new Date(data.data[0].time).toLocaleDateString('ro-RO');
+                        return { success: true, message: `Net Flow: $${netFlow}M (${date})` };
+                    }
+                    return { success: false, message: 'Date invalide' };
+                }
+            },
+            {
+                name: 'Binance Long/Short Ratio',
+                url: 'https://fapi.binance.com/futures/data/topLongShortAccountRatio?symbol=BTCUSDT&period=5m&limit=1',
+                test: async (data) => {
+                    if (data && data.length > 0) {
+                        const ratio = parseFloat(data[0].longShortRatio).toFixed(2);
+                        return { success: true, message: `L/S Ratio: ${ratio}` };
+                    }
+                    return { success: false, message: 'Date invalide' };
+                }
+            },
+            {
+                name: 'Binance Liquidations',
+                url: 'https://open-api.coinglass.com/public/v2/liquidation_chart?symbol=BTC&time_type=h24',
+                test: async (data) => {
+                    if (data && data.data) {
+                        const longs = (parseFloat(data.data.longLiquidation || 0) / 1e6).toFixed(1);
+                        return { success: true, message: `Longs: $${longs}M` };
+                    }
+                    return { success: false, message: 'Date invalide' };
+                }
+            },
+            {
+                name: 'AllOrigins Proxy (Farside)',
+                url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://farside.co.uk/btc/'),
+                test: async (html) => {
+                    if (html && html.length > 100) {
+                        return { success: true, message: `HTML descărcat: ${Math.round(html.length / 1024)}KB` };
+                    }
+                    return { success: false, message: 'HTML gol sau prea mic' };
+                }
+            }
+        ];
+
+        async function runTests() {
+            const statusEl = document.getElementById('status');
+            const resultEl = document.getElementById('result');
+            const mainBox = document.getElementById('mainBox');
+
+            statusEl.className = 'status testing';
+            statusEl.textContent = '⏳ Se testează...';
+            resultEl.innerHTML = 'Se testează ' + APIs.length + ' API-uri...<br><br>';
+            mainBox.className = 'test-box';
+
+            let passCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < APIs.length; i++) {
+                const api = APIs[i];
+                resultEl.innerHTML += `📡 Test ${i + 1}/${APIs.length}: <strong>${api.name}</strong>...<br>`;
+
+                try {
+                    const response = await fetch(api.url, {
+                        signal: AbortSignal.timeout(10000)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+
+                    const contentType = response.headers.get('content-type');
+                    let data;
+                    
+                    if (contentType && contentType.includes('application/json')) {
+                        data = await response.json();
+                    } else {
+                        data = await response.text();
+                    }
+
+                    const testResult = await api.test(data);
+
+                    if (testResult.success) {
+                        resultEl.innerHTML += `<span style="color:#22c55e">✅ SUCCES!</span> ${testResult.message}<br><br>`;
+                        passCount++;
+                    } else {
+                        resultEl.innerHTML += `<span style="color:#f59e0b">⚠️ Date primite dar invalide:</span> ${testResult.message}<br><br>`;
+                        passCount++;
+                    }
+
+                } catch (error) {
+                    resultEl.innerHTML += `<span style="color:#ef4444">❌ EȘUAT!</span> ${error.message}<br><br>`;
+                    failCount++;
+                }
+            }
+
+            // Afișează rezultatul final
+            resultEl.innerHTML += '<hr style="border-color:#444;margin:20px 0"><br>';
+            resultEl.innerHTML += `<strong>📊 REZULTATE FINALE:</strong><br>`;
+            resultEl.innerHTML += `• Teste reușite: <span style="color:#22c55e;font-weight:bold">${passCount}/${APIs.length}</span><br>`;
+            resultEl.innerHTML += `• Teste eșuate: <span style="color:#ef4444;font-weight:bold">${failCount}/${APIs.length}</span><br><br>`;
+
+            if (failCount === 0) {
+                statusEl.className = 'status pass';
+                statusEl.textContent = '✅ CORS FUNCȚIONEAZĂ 100%!';
+                mainBox.className = 'test-box success';
+                resultEl.innerHTML += '<strong style="color:#22c55e;font-size:16px">🎉 PERFECT! Extensia CORS funcționează corect!</strong><br>';
+                resultEl.innerHTML += 'Toate API-urile pot fi accesate fără probleme.<br>';
+                resultEl.innerHTML += '<br><strong>✅ URMĂTORUL PAS:</strong><br>';
+                resultEl.innerHTML += '1. Mergi la aplicația ta principală<br>';
+                resultEl.innerHTML += '2. Șterge cache-ul (localStorage.clear())<br>';
+                resultEl.innerHTML += '3. Click START → datele ar trebui să fie actualizate!<br>';
+            } else if (failCount < APIs.length) {
+                statusEl.className = 'status pass';
+                statusEl.textContent = `⚠️ PARȚIAL (${passCount}/${APIs.length})`;
+                mainBox.className = 'test-box warning';
+                resultEl.innerHTML += '<strong style="color:#f59e0b;font-size:16px">⚠️ Extensia CORS funcționează PARȚIAL</strong><br>';
+                resultEl.innerHTML += `${passCount} din ${APIs.length} API-uri funcționează.<br><br>`;
+                resultEl.innerHTML += '<strong>🔧 SOLUȚII:</strong><br>';
+                resultEl.innerHTML += '1. Verifică permisiunile extensiei (Settings)<br>';
+                resultEl.innerHTML += '2. Restart browser-ul complet<br>';
+                resultEl.innerHTML += '3. Încearcă o altă extensie CORS<br>';
+            } else {
+                statusEl.className = 'status fail';
+                statusEl.textContent = '❌ CORS BLOCAT!';
+                mainBox.className = 'test-box error';
+                resultEl.innerHTML += '<strong style="color:#ef4444;font-size:16px">❌ Extensia CORS NU funcționează!</strong><br>';
+                resultEl.innerHTML += 'Niciun API nu poate fi accesat.<br><br>';
+                resultEl.innerHTML += '<strong>🔧 ACȚIUNI NECESARE:</strong><br>';
+                resultEl.innerHTML += '1. <strong>Verifică că extensia e INSTALATĂ:</strong><br>';
+                resultEl.innerHTML += '   • Click pe puzzle icon în toolbar<br>';
+                resultEl.innerHTML += '   • Caută "CORS Unblock" sau "Allow CORS"<br>';
+                resultEl.innerHTML += '   • Dacă nu apare → instalează de pe Chrome Web Store<br><br>';
+                resultEl.innerHTML += '2. <strong>Verifică că extensia e ACTIVATĂ:</strong><br>';
+                resultEl.innerHTML += '   • Click pe iconița extensiei<br>';
+                resultEl.innerHTML += '   • Toggle ar trebui să fie VERDE/ON<br>';
+                resultEl.innerHTML += '   • Dacă e roșu → click pentru a activa<br><br>';
+                resultEl.innerHTML += '3. <strong>Restart browser-ul:</strong><br>';
+                resultEl.innerHTML += '   • Închide TOATE ferestrele<br>';
+                resultEl.innerHTML += '   • Redeschide și retestează<br><br>';
+                resultEl.innerHTML += '4. <strong>Dacă tot nu merge:</strong><br>';
+                resultEl.innerHTML += '   • Încearcă alt browser (Chrome/Firefox/Edge)<br>';
+                resultEl.innerHTML += '   • SAU rulează aplicația pe server local (vezi ghid)<br>';
+            }
+        }
+
+        // Auto-run la încărcare
+        window.addEventListener('load', function() {
+            setTimeout(runTests, 500);
+        });
+    </script>
+</body>
+</html>

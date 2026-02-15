@@ -1,0 +1,2974 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Multi-Pair Trading Bot - Enhanced Optimizer</title>
+    <meta charset="utf-8">
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #0c0e15;
+            color: #d1d4dc;
+            overflow: hidden;
+        }
+        .header {
+            background: #131722;
+            padding: 8px 15px;
+            border-bottom: 1px solid #2a2e39;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 50px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .header h1 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #f0b90b;
+        }
+        .pair-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pair-selector select {
+            background: #1e222d;
+            border: 1px solid #2a2e39;
+            color: #d1d4dc;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .pair-selector select:focus {
+            outline: none;
+            border-color: #f0b90b;
+        }
+        .btn-clear-cache {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn-clear-cache:hover {
+            background: #b91c1c;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            height: calc(100vh - 50px);
+            gap: 1px;
+            background: #2a2e39;
+        }
+        .chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            background: #0c0e15;
+        }
+        #mainChart {
+            flex: 3;
+            background: #131722;
+            position: relative;
+        }
+        #rsiChart {
+            flex: 1;
+            background: #131722;
+            border-top: 1px solid #2a2e39;
+        }
+        .sidebar {
+            background: #131722;
+            padding: 10px;
+            overflow-y: auto;
+            font-size: 11px;
+        }
+        .mode-selector {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+            background: #1e222d;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            background: #2a2e39;
+            color: #848e9c;
+            transition: all 0.3s;
+        }
+        .mode-btn.active {
+            background: #f0b90b;
+            color: #131722;
+        }
+        .cache-info {
+            background: #1e222d;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            font-size: 10px;
+            border: 1px solid #2a2e39;
+        }
+        .cache-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            color: #848e9c;
+        }
+        .cache-value {
+            color: #d1d4dc;
+            font-weight: 500;
+        }
+        .live-panel {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 2px solid #f0b90b;
+        }
+        .live-panel.inactive {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .api-settings {
+            margin-bottom: 10px;
+        }
+        .input-group {
+            margin-bottom: 8px;
+        }
+        .input-group label {
+            display: block;
+            color: #848e9c;
+            margin-bottom: 3px;
+            font-size: 10px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 6px;
+            background: #131722;
+            border: 1px solid #2a2e39;
+            color: #d1d4dc;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #f0b90b;
+        }
+        .trading-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .trade-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11px;
+            transition: all 0.3s;
+            color: white;
+        }
+        .btn-buy {
+            background: #16a34a;
+        }
+        .btn-buy:hover {
+            background: #15803d;
+        }
+        .btn-sell {
+            background: #dc2626;
+        }
+        .btn-sell:hover {
+            background: #b91c1c;
+        }
+        .btn-auto {
+            background: #3b82f6;
+            grid-column: span 2;
+        }
+        .btn-auto.active {
+            background: #f0b90b;
+            color: #131722;
+        }
+        .btn-auto:hover {
+            opacity: 0.9;
+        }
+        .position-info {
+            background: #1e222d;
+            padding: 8px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border: 1px solid #2a2e39;
+        }
+        .position-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 10px;
+        }
+        .position-label {
+            color: #848e9c;
+        }
+        .position-value {
+            color: #d1d4dc;
+            font-weight: 500;
+        }
+        .live-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: #1e222d;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #dc2626;
+        }
+        .status-dot.connected {
+            background: #16a34a;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        .params-display {
+            background: #1e222d;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border: 1px solid #f0b90b;
+        }
+        .params-display h3 {
+            color: #f0b90b;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 10px;
+            color: #848e9c;
+        }
+        .param-row .value {
+            color: #d1d4dc;
+            font-weight: 500;
+        }
+        .results {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 2px solid #f0b90b;
+        }
+        .results h3 {
+            color: #f0b90b;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #2a2e39;
+        }
+        .result-label {
+            color: #848e9c;
+        }
+        .result-value {
+            color: #d1d4dc;
+            font-weight: 600;
+        }
+        .positive { color: #16a34a !important; }
+        .negative { color: #dc2626 !important; }
+        .neutral { color: #f0b90b !important; }
+        .btn {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11px;
+            transition: all 0.3s;
+            color: white;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        .btn-primary {
+            background: #f0b90b;
+            color: #131722;
+        }
+        .btn-primary:hover { background: #d4a00a; }
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(19, 23, 34, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .loading-text {
+            color: #f0b90b;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+        .spinner {
+            border: 3px solid #2a2e39;
+            border-top: 3px solid #f0b90b;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden { display: none; }
+        #log {
+            background: #1e222d;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            color: #848e9c;
+            margin-top: 10px;
+        }
+        .trades-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .trade-item {
+            background: #1e222d;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border-left: 3px solid #2a2e39;
+            font-size: 10px;
+        }
+        .trade-long { border-left-color: #16a34a; }
+        .trade-short { border-left-color: #dc2626; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-card {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .warning-box {
+            background: rgba(220, 38, 38, 0.1);
+            border: 1px solid #dc2626;
+            border-radius: 4px;
+            padding: 8px;
+            margin: 10px 0;
+            font-size: 10px;
+            color: #f87171;
+            line-height: 1.5;
+        }
+        .optimizer-metric-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 8px;
+            font-weight: bold;
+            margin-left: 4px;
+        }
+        .badge-excellent { background: #16a34a; color: white; }
+        .badge-good { background: #f0b90b; color: #131722; }
+        .badge-poor { background: #dc2626; color: white; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Multi-Pair Trading Bot - Enhanced</h1>
+            <div class="pair-selector">
+                <select id="pairSelector" onchange="changePair()">
+                    <option value="BTCUSDT">BTC/USDT</option>
+                    <option value="ETHUSDT">ETH/USDT</option>
+                    <option value="XRPUSDT">XRP/USDT</option>
+                    <option value="HBARUSDT">HBAR/USDT</option>
+                    <option value="BNBUSDT">BNB/USDT</option>
+                    <option value="SOLUSDT">SOL/USDT</option>
+                    <option value="ADAUSDT">ADA/USDT</option>
+                    <option value="DOGEUSDT">DOGE/USDT</option>
+                </select>
+                <button class="btn-clear-cache" onclick="clearCurrentCache()">Clear Cache</button>
+            </div>
+        </div>
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <span id="dataInfo" style="color: #848e9c;">Select pair</span>
+            <span id="status" style="color: #f0b90b; font-weight: bold;">Ready</span>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="chart-wrapper">
+            <div id="mainChart">
+                <div class="loading-overlay hidden" id="loader">
+                    <div class="spinner"></div>
+                    <div class="loading-text" id="loadingText">Initializing...</div>
+                </div>
+            </div>
+            <div id="rsiChart"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="cache-info">
+                <div class="cache-row">
+                    <span>Cache Status:</span>
+                    <span class="cache-value" id="cacheStatus">Not loaded</span>
+                </div>
+                <div class="cache-row">
+                    <span>Listed Since:</span>
+                    <span class="cache-value" id="listedSince">-</span>
+                </div>
+                <div class="cache-row">
+                    <span>Cached Candles:</span>
+                    <span class="cache-value" id="cachedCandles">0</span>
+                </div>
+                <div class="cache-row">
+                    <span>Last Update:</span>
+                    <span class="cache-value" id="lastUpdate">-</span>
+                </div>
+            </div>
+            
+            <div class="mode-selector">
+                <button class="mode-btn active" id="backtestMode" onclick="setMode('backtest')">
+                    Backtest
+                </button>
+                <button class="mode-btn" id="liveMode" onclick="setMode('live')">
+                    Live Trading
+                </button>
+            </div>
+            
+            <div class="live-panel inactive" id="livePanel">
+                <h3 style="color: #f0b90b; margin-bottom: 10px; font-size: 12px;">
+                    LIVE TRADING CONTROLS
+                </h3>
+                
+                <div class="live-status">
+                    <div class="status-dot" id="wsStatus"></div>
+                    <span id="wsStatusText">Disconnected</span>
+                </div>
+                
+                <div class="api-settings">
+                    <div class="input-group">
+                        <label>API Key:</label>
+                        <input type="password" id="apiKey" placeholder="Enter Binance API Key">
+                    </div>
+                    <div class="input-group">
+                        <label>Secret Key:</label>
+                        <input type="password" id="secretKey" placeholder="Enter Binance Secret Key">
+                    </div>
+                    <div class="input-group">
+                        <label>Position Size (%):</label>
+                        <input type="number" id="positionSize" value="95" min="1" max="100">
+                    </div>
+                    <div class="input-group">
+                        <label>Leverage (1-10x):</label>
+                        <input type="number" id="leverageInput" value="2" min="1" max="10">
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="connectLiveTrading()">
+                    Connect to Binance
+                </button>
+                
+                <div class="position-info" style="border: 2px solid #f0b90b;">
+                    <h4 style="color: #f0b90b; margin-bottom: 6px; font-size: 11px;">Account Balance</h4>
+                    <div class="position-row">
+                        <span class="position-label">Available:</span>
+                        <span class="position-value neutral" id="availableBalance">-</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Total Wallet:</span>
+                        <span class="position-value" id="totalBalance">-</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Unrealized P&L:</span>
+                        <span class="position-value" id="unrealizedPnL">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="position-info">
+                    <h4 style="color: #f0b90b; margin-bottom: 6px; font-size: 11px;">Binance Positions</h4>
+                    <div id="binancePositions" style="max-height: 180px; overflow-y: auto;">
+                        <p style="text-align: center; color: #848e9c; padding: 10px; font-size: 10px;">
+                            No open positions
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="position-info">
+                    <h4 style="color: #f0b90b; margin-bottom: 6px; font-size: 11px;">Bot Position</h4>
+                    <div class="position-row">
+                        <span class="position-label">Side:</span>
+                        <span class="position-value" id="positionSide">None</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Size:</span>
+                        <span class="position-value" id="positionAmount">0</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Entry Price:</span>
+                        <span class="position-value" id="positionEntry">-</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Current P&L:</span>
+                        <span class="position-value" id="positionPnl">$0.00</span>
+                    </div>
+                    <div class="position-row">
+                        <span class="position-label">Current Price:</span>
+                        <span class="position-value neutral" id="currentPrice">-</span>
+                    </div>
+                </div>
+                
+                <div class="trading-controls">
+                    <button class="trade-btn btn-buy" onclick="manualBuy()" id="buyBtn" disabled>
+                        BUY/LONG
+                    </button>
+                    <button class="trade-btn btn-sell" onclick="manualSell()" id="sellBtn" disabled>
+                        SELL/SHORT
+                    </button>
+                    <button class="trade-btn btn-auto" onclick="toggleAutoTrading()" id="autoBtn" disabled>
+                        AUTO TRADING: OFF
+                    </button>
+                </div>
+                
+                <div class="warning-box">
+                    <strong>⚙️ TRADING MODE:</strong> <span id="tradingModeDisplay">TESTNET</span><br><br>
+                    <strong>⚠️ Pentru LIVE Trading:</strong><br>
+                    - Schimbă USE_TESTNET = false (linia ~150)<br>
+                    - Keys de la: https://www.binance.com<br>
+                    - ⚠️⚠️⚠️ BANI REALI ⚠️⚠️⚠️
+                </div>
+            </div>
+            
+            <div id="backtestPanel">
+                <div class="params-display">
+                    <h3>PYTHON PARAMETERS</h3>
+                    <div class="param-row">
+                        <span>INITIAL_CAPITAL:</span>
+                        <span class="value">$10,000</span>
+                    </div>
+                    <div class="param-row">
+                        <span>DEFAULT_QTY_VALUE:</span>
+                        <span class="value">95%</span>
+                    </div>
+                    <div class="param-row">
+                        <span>LEVERAGE:</span>
+                        <span class="value">2x</span>
+                    </div>
+                    <div class="param-row">
+                        <span>COMMISSION:</span>
+                        <span class="value">0.03%</span>
+                    </div>
+                    <div class="param-row">
+                        <span>SLIPPAGE:</span>
+                        <span class="value">8 ticks</span>
+                    </div>
+                    <div class="param-row">
+                        <span>SAR_START:</span>
+                        <span class="value">0.711</span>
+                    </div>
+                    <div class="param-row">
+                        <span>SAR_INC:</span>
+                        <span class="value">0.106</span>
+                    </div>
+                    <div class="param-row">
+                        <span>SAR_MAX:</span>
+                        <span class="value">0.26435</span>
+                    </div>
+                    <div class="param-row">
+                        <span>STOP_LOSS:</span>
+                        <span class="value negative">6.34%</span>
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="runFullBacktest()">
+                    RUN BACKTEST FOR CURRENT PAIR
+                </button>
+                
+                <button class="btn" style="background: #9333ea; color: white; margin-top: 10px;" onclick="showOptimizerSettings()">
+                    ADVANCED OPTIMIZER
+                </button>
+            </div>
+            
+            <div id="optimizerPanel" class="hidden" style="margin-top: 10px;">
+                <div style="background: #1e222d; padding: 10px; border-radius: 6px; border: 2px solid #9333ea;">
+                    <h3 style="color: #9333ea; margin-bottom: 10px; font-size: 12px;">OPTIMIZER SETTINGS</h3>
+                    
+                    <div class="input-group">
+                        <label>Optimization Goal:</label>
+                        <select id="optimizationGoal">
+                            <option value="sharpe">Risk-Adjusted (Sharpe Ratio)</option>
+                            <option value="profit">Maximum Profit</option>
+                            <option value="balanced">Balanced (Profit + Risk)</option>
+                            <option value="conservative">Conservative (Low Drawdown)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Search Method:</label>
+                        <select id="searchMethod">
+                            <option value="random">Random Search (300 tests)</option>
+                            <option value="grid">Grid Search (150 tests)</option>
+                            <option value="adaptive">Adaptive Search (200 tests)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="warning-box" style="margin: 10px 0;">
+                        <strong>⚠️ OVERFITTING WARNING:</strong><br>
+                        Optimized parameters work well on historical data but may fail in live trading. Always validate on out-of-sample data and use conservative position sizing.
+                    </div>
+                    
+                    <button class="btn" style="background: #9333ea; color: white;" onclick="startOptimization()">
+                        START OPTIMIZATION
+                    </button>
+                    
+                    <button class="btn" style="background: #2a2e39; color: white; font-size: 10px; padding: 6px;" onclick="hideOptimizerSettings()">
+                        BACK
+                    </button>
+                </div>
+                
+                <div id="optimizerProgress" class="hidden" style="background: #1e222d; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                    <h3 style="color: #9333ea; margin-bottom: 10px; font-size: 12px;">OPTIMIZER STATUS</h3>
+                    
+                    <div style="background: #131722; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
+                        <div style="color: #848e9c; font-size: 10px; margin-bottom: 4px;">Progress:</div>
+                        <div style="background: #2a2e39; height: 20px; border-radius: 3px; overflow: hidden;">
+                            <div id="progressBar" style="background: #9333ea; height: 100%; width: 0%; transition: width 0.3s;"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: #848e9c;">
+                            <span id="optimizerStatus">Ready</span>
+                            <span id="optimizerETA">--</span>
+                        </div>
+                    </div>
+                    
+                    <div style="background: #131722; padding: 8px; border-radius: 4px; margin-bottom: 8px;">
+                        <div style="color: #f0b90b; font-size: 10px; margin-bottom: 4px;">Current Best:</div>
+                        <div style="font-size: 11px; color: #d1d4dc;">
+                            <div>Score: <span id="bestScore" class="positive">--</span></div>
+                            <div style="font-size: 9px; color: #848e9c; margin-top: 2px;" id="bestMetrics">--</div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn" style="background: #dc2626; color: white; font-size: 10px; padding: 6px;" onclick="stopOptimization()">
+                        STOP OPTIMIZATION
+                    </button>
+                </div>
+                
+                <div id="optimizerResults" style="margin-top: 10px; max-height: 400px; overflow-y: auto;">
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Long Signals</div>
+                    <div class="stat-value positive" id="longSignals">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Short Signals</div>
+                    <div class="stat-value negative" id="shortSignals">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Candles</div>
+                    <div class="stat-value" id="totalCandles">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Data Period</div>
+                    <div class="stat-value neutral" id="dataPeriod">-</div>
+                </div>
+            </div>
+            
+            <div class="results" id="results">
+                <h3>RESULTS</h3>
+                <div class="result-row">
+                    <span class="result-label">Closed Trades:</span>
+                    <span class="result-value" id="closedTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Win Trades:</span>
+                    <span class="result-value positive" id="winTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Loss Trades:</span>
+                    <span class="result-value negative" id="lossTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Win Rate:</span>
+                    <span class="result-value" id="winRate">0%</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Gross Profit:</span>
+                    <span class="result-value positive" id="grossProfit">$0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Gross Loss:</span>
+                    <span class="result-value negative" id="grossLoss">$0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Profit Factor:</span>
+                    <span class="result-value" id="profitFactor">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Net Profit:</span>
+                    <span class="result-value" id="netProfit">$0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Sharpe Ratio:</span>
+                    <span class="result-value" id="sharpeRatio">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Max Drawdown:</span>
+                    <span class="result-value negative" id="maxDrawdown">0%</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Final Equity:</span>
+                    <span class="result-value" id="finalEquity">$10,000</span>
+                </div>
+            </div>
+            
+            <h3 style="margin: 10px 0 5px; font-size: 11px; color: #f0b90b;">
+                RECENT TRADES (Last 20)
+            </h3>
+            <div class="trades-list" id="tradesList">
+                <p style="text-align: center; color: #848e9c; padding: 20px;">
+                    Click "RUN BACKTEST" to start
+                </p>
+            </div>
+            
+            <div id="log"></div>
+        </div>
+    </div>
+    
+    <script>
+        const USE_TESTNET = false;
+        
+        const INITIAL_CAPITAL = 10000;
+        const SLIPPAGE = 8;
+        const DEFAULT_QTY_VALUE = 95.0;
+        const COMMISSION_VALUE = 0.03;
+        const PYRAMIDING = 0;
+        
+        const SRC = 'open';
+        const SAR_START_BASE = 0.711;
+        const SAR_INC_BASE = 0.106;
+        const SAR_MAX_BASE = 0.26435;
+        
+        const VOLUME_MULT = 1.957;
+        const VOLUME_LENGTH = 43;
+        const EMA_FILTER_ENABLED = true;
+        const EMA_LENGTH = 185;
+        const EMA_SOURCE = 'close';
+        const RSI_LENGTH = 30;
+        const RSI_SOURCE = 'close';
+        const RANGE_PERIOD = 20;
+        const RANGE_MULT = 1.54;
+        const ADX_FILTER_ENABLED = true;
+        const ADX_DI_LENGTH = 10;
+        const ADX_SMOOTHING = 23;
+        const ADX_THRESHOLD = 21;
+        const TRADE_DIRECTION = 'Long and Short';
+        const STOP_LOSS_PERCENT = 6.34 * 0.01;
+        const LEVERAGE = 2;
+        const PERCENT_OF_EQUITY_TO_TRADE = 95 * 0.01;
+        
+        const PAIR_LISTING_DATES = {
+            'BTCUSDT': '2017-08-17',
+            'ETHUSDT': '2017-08-17',
+            'XRPUSDT': '2018-05-04',
+            'BNBUSDT': '2017-11-06',
+            'ADAUSDT': '2018-04-17',
+            'SOLUSDT': '2020-08-11',
+            'DOGEUSDT': '2021-05-05',
+            'HBARUSDT': '2020-09-16'
+        };
+        
+        let currentPair = 'BTCUSDT';
+        let mainChart = null;
+        let rsiChart = null;
+        let candleSeries = null;
+        let sarSeries = null;
+        let emaSeries = null;
+        let volumeSeries = null;
+        let rsiSeries = null;
+        let historicalData = [];
+        
+        let currentMode = 'backtest';
+        let ws = null;
+        let liveData = [];
+        let currentPosition = null;
+        let autoTrading = false;
+        let binanceApiKey = '';
+        let binanceSecretKey = '';
+        let liveIndicators = {};
+        let lastSignal = null;
+        let isConnected = false;
+        
+        let dailyTradeCount = 0;
+        let dailyPnL = 0;
+        let maxDailyTrades = 10;
+        let maxDailyLoss = -500;
+        let lastTradeTime = 0;
+        let minTimeBetweenTrades = 4 * 60 * 60 * 1000;
+        
+        let optimizerRunning = false;
+        let optimizerResults = [];
+        let optimizerStartTime = 0;
+        let currentTestIndex = 0;
+        let totalTests = 0;
+        
+        function getCacheKey(pair) {
+            return `trading_data_${pair}_4h`;
+        }
+        
+        function saveDataToCache(pair, data) {
+            try {
+                const cacheData = {
+                    pair: pair,
+                    data: data,
+                    timestamp: Date.now(),
+                    version: '1.0'
+                };
+                localStorage.setItem(getCacheKey(pair), JSON.stringify(cacheData));
+                log(`Data saved to cache: ${data.length} candles`);
+                updateCacheInfo();
+            } catch (error) {
+                log('Cache save error');
+                clearOldCache();
+            }
+        }
+        
+        function loadDataFromCache(pair) {
+            try {
+                const cached = localStorage.getItem(getCacheKey(pair));
+                if (!cached) return null;
+                
+                const cacheData = JSON.parse(cached);
+                const ageHours = (Date.now() - cacheData.timestamp) / (1000 * 60 * 60);
+                
+                log(`Cache found: ${cacheData.data.length} candles, age: ${ageHours.toFixed(1)}h`);
+                return cacheData;
+            } catch (error) {
+                log('Cache load error');
+                return null;
+            }
+        }
+        
+        function clearCurrentCache() {
+            if (confirm(`Clear cache for ${currentPair}?`)) {
+                localStorage.removeItem(getCacheKey(currentPair));
+                log(`Cache cleared for ${currentPair}`);
+                updateCacheInfo();
+                historicalData = [];
+                document.getElementById('dataInfo').textContent = 'Cache cleared';
+            }
+        }
+        
+        function clearOldCache() {
+            const keys = Object.keys(localStorage);
+            keys.forEach(key => {
+                if (key.startsWith('trading_data_')) {
+                    localStorage.removeItem(key);
+                }
+            });
+            log('Old cache cleared');
+        }
+        
+        function updateCacheInfo() {
+            const cached = loadDataFromCache(currentPair);
+            
+            if (cached) {
+                const ageHours = (Date.now() - cached.timestamp) / (1000 * 60 * 60);
+                const lastUpdate = new Date(cached.timestamp);
+                
+                document.getElementById('cacheStatus').textContent = 'Loaded';
+                document.getElementById('cacheStatus').className = 'cache-value positive';
+                document.getElementById('cachedCandles').textContent = cached.data.length;
+                document.getElementById('lastUpdate').textContent = 
+                    `${ageHours.toFixed(1)}h ago`;
+            } else {
+                document.getElementById('cacheStatus').textContent = 'Empty';
+                document.getElementById('cacheStatus').className = 'cache-value';
+                document.getElementById('cachedCandles').textContent = '0';
+                document.getElementById('lastUpdate').textContent = '-';
+            }
+            
+            const listingDate = PAIR_LISTING_DATES[currentPair] || 'Unknown';
+            document.getElementById('listedSince').textContent = listingDate;
+        }
+        
+        function changePair() {
+            const newPair = document.getElementById('pairSelector').value;
+            
+            if (isConnected) {
+                if (!confirm('Disconnect live trading?')) {
+                    document.getElementById('pairSelector').value = currentPair;
+                    return;
+                }
+                if (ws) ws.close();
+                isConnected = false;
+            }
+            
+            currentPair = newPair;
+            historicalData = [];
+            
+            log(`Switched to ${currentPair}`);
+            document.getElementById('dataInfo').textContent = 'Loading...';
+            
+            updateCacheInfo();
+            
+            if (currentMode === 'live') {
+                loadRecentData();
+            }
+        }
+        
+        async function loadDataFrom2017() {
+            updateLoadingText(`Loading ${currentPair} data...`);
+            
+            const cached = loadDataFromCache(currentPair);
+            if (cached) {
+                const ageHours = (Date.now() - cached.timestamp) / (1000 * 60 * 60);
+                
+                if (ageHours < 4) {
+                    log('Using cached data');
+                    historicalData = cached.data;
+                    updateDataInfo();
+                    return true;
+                }
+                
+                log('Cache expired, downloading...');
+            }
+            
+            const START_DATE = PAIR_LISTING_DATES[currentPair] || '2017-08-17';
+            log(`Listing date: ${START_DATE}`);
+            
+            try {
+                const startDate = new Date(START_DATE).getTime();
+                const now = Date.now();
+                
+                let allData = [];
+                let currentEndTime = now;
+                const limit = 1000;
+                let requestCount = 0;
+                const maxRequests = 30;
+                
+                while (currentEndTime > startDate && requestCount < maxRequests) {
+                    const url = `https://api.binance.com/api/v3/klines?symbol=${currentPair}&interval=4h&limit=${limit}&endTime=${currentEndTime}`;
+                    
+                    try {
+                        updateLoadingText(`${currentPair}: Chunk ${requestCount + 1}...`);
+                        const response = await fetch(url);
+                        
+                        if (!response.ok) {
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                            continue;
+                        }
+                        
+                        const klines = await response.json();
+                        if (klines.length === 0) break;
+                        
+                        const chunkData = klines.map(k => ({
+                            time: k[0] / 1000,
+                            open: parseFloat(k[1]),
+                            high: parseFloat(k[2]),
+                            low: parseFloat(k[3]),
+                            close: parseFloat(k[4]),
+                            volume: parseFloat(k[5])
+                        }));
+                        
+                        allData = [...chunkData, ...allData];
+                        currentEndTime = klines[0][0] - 1;
+                        requestCount++;
+                        
+                        const oldestDate = new Date(klines[0][0]);
+                        const startDateObj = new Date(START_DATE);
+                        
+                        if (oldestDate <= startDateObj) break;
+                        
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                        
+                    } catch (err) {
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+                }
+                
+                const uniqueData = [];
+                const seen = new Set();
+                for (const candle of allData) {
+                    if (!seen.has(candle.time)) {
+                        seen.add(candle.time);
+                        uniqueData.push(candle);
+                    }
+                }
+                
+                historicalData = uniqueData.sort((a, b) => a.time - b.time);
+                
+                const startTimestamp = new Date(START_DATE).getTime() / 1000;
+                historicalData = historicalData.filter(d => d.time >= startTimestamp);
+                
+                if (historicalData.length > 0) {
+                    saveDataToCache(currentPair, historicalData);
+                    updateDataInfo();
+                    return true;
+                }
+                
+                return false;
+                
+            } catch (error) {
+                log(`Data error: ${error.message}`);
+                return false;
+            }
+        }
+        
+        function updateDataInfo() {
+            if (historicalData.length > 0) {
+                const firstDate = new Date(historicalData[0].time * 1000);
+                const lastDate = new Date(historicalData[historicalData.length - 1].time * 1000);
+                const years = ((lastDate - firstDate) / (365.25 * 24 * 60 * 60 * 1000)).toFixed(1);
+                
+                log(`${currentPair}: ${historicalData.length} candles (${years} years)`);
+                
+                document.getElementById('dataInfo').textContent = 
+                    `${currentPair}: ${historicalData.length} candles (${years}y)`;
+                document.getElementById('totalCandles').textContent = historicalData.length;
+                document.getElementById('dataPeriod').textContent = `${years}y`;
+            }
+        }
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            logDiv.innerHTML = `[${time}] ${message}<br>` + logDiv.innerHTML;
+            console.log(message);
+            
+            const lines = logDiv.innerHTML.split('<br>');
+            if (lines.length > 20) {
+                logDiv.innerHTML = lines.slice(0, 20).join('<br>');
+            }
+        }
+        
+        function updateLoadingText(text) {
+            document.getElementById('loadingText').textContent = text;
+        }
+        
+        function setMode(mode) {
+            currentMode = mode;
+            
+            document.getElementById('backtestMode').classList.toggle('active', mode === 'backtest');
+            document.getElementById('liveMode').classList.toggle('active', mode === 'live');
+            
+            document.getElementById('backtestPanel').style.display = mode === 'backtest' ? 'block' : 'none';
+            document.getElementById('livePanel').classList.toggle('inactive', mode === 'backtest');
+            
+            if (mode === 'live') {
+                log('SWITCHED TO LIVE MODE');
+                loadRecentData();
+            } else {
+                log('Switched to BACKTEST mode');
+                if (autoTrading) toggleAutoTrading();
+                if (ws) {
+                    ws.close();
+                    isConnected = false;
+                }
+            }
+        }
+        
+        function resetDailyStatsIfNeeded() {
+            const now = new Date();
+            const lastReset = localStorage.getItem('lastDailyReset');
+            
+            if (!lastReset || new Date(lastReset).getDate() !== now.getDate()) {
+                dailyTradeCount = 0;
+                dailyPnL = 0;
+                localStorage.setItem('lastDailyReset', now.toISOString());
+                log('Daily stats reset');
+            }
+        }
+        
+        function checkSafetyLimits() {
+            if (dailyTradeCount >= maxDailyTrades) {
+                log('Daily trade limit reached');
+                if (autoTrading) toggleAutoTrading();
+                return false;
+            }
+            
+            if (dailyPnL <= maxDailyLoss) {
+                log('Daily loss limit reached');
+                if (autoTrading) toggleAutoTrading();
+                alert(`Daily loss limit: $${dailyPnL.toFixed(2)}`);
+                return false;
+            }
+            
+            const now = Date.now();
+            if (lastTradeTime && (now - lastTradeTime) < minTimeBetweenTrades) {
+                const waitMinutes = Math.ceil((minTimeBetweenTrades - (now - lastTradeTime)) / 60000);
+                log(`Wait ${waitMinutes} minutes`);
+                return false;
+            }
+            
+            return true;
+        }
+        
+        async function connectLiveTrading() {
+            binanceApiKey = document.getElementById('apiKey').value;
+            binanceSecretKey = document.getElementById('secretKey').value;
+            
+            if (!binanceApiKey || !binanceSecretKey) {
+                alert('Enter API keys');
+                return;
+            }
+            
+            log(`Connecting to Binance...`);
+            log(`Mode: ${USE_TESTNET ? 'TESTNET' : 'LIVE'}`);
+            
+            document.getElementById('tradingModeDisplay').textContent = USE_TESTNET ? 'TESTNET' : '⚠️ LIVE ⚠️';
+            
+            resetDailyStatsIfNeeded();
+            
+            try {
+                const leverage = parseFloat(document.getElementById('leverageInput').value);
+                await setBinanceLeverage(currentPair, leverage);
+                log(`Leverage: ${leverage}x`);
+            } catch (error) {
+                alert(`Leverage failed: ${error.message}`);
+                return;
+            }
+            
+            await connectWebSocket();
+            await loadRecentData();
+            
+            document.getElementById('buyBtn').disabled = false;
+            document.getElementById('sellBtn').disabled = false;
+            document.getElementById('autoBtn').disabled = false;
+            
+            isConnected = true;
+            
+            await getAccountInfo();
+            
+            setInterval(async () => {
+                if (isConnected) {
+                    await getAccountBalance();
+                    await getBinancePositions();
+                }
+            }, 10000);
+            
+            log('Connected');
+        }
+        
+        function connectWebSocket() {
+            return new Promise((resolve, reject) => {
+                const pairLower = currentPair.toLowerCase();
+                const wsUrl = `wss://stream.binance.com:9443/ws/${pairLower}@kline_4h`;
+                ws = new WebSocket(wsUrl);
+                
+                ws.onopen = () => {
+                    log(`WebSocket connected`);
+                    document.getElementById('wsStatus').classList.add('connected');
+                    document.getElementById('wsStatusText').textContent = `Connected - ${currentPair}`;
+                    resolve();
+                };
+                
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.k) {
+                            const candle = {
+                                time: Math.floor(data.k.t / 1000),
+                                open: parseFloat(data.k.o),
+                                high: parseFloat(data.k.h),
+                                low: parseFloat(data.k.l),
+                                close: parseFloat(data.k.c),
+                                volume: parseFloat(data.k.v),
+                                isFinal: data.k.x
+                            };
+                            
+                            updateLiveChart(candle);
+                            document.getElementById('currentPrice').textContent = `$${candle.close.toFixed(2)}`;
+                            
+                            if (autoTrading && candle.isFinal) {
+                                log('New candle - checking signals');
+                                setTimeout(() => checkLiveSignals(candle), 1000);
+                            }
+                            
+                            if (currentPosition) {
+                                updatePositionPnL(candle.close);
+                            }
+                        }
+                    } catch (error) {
+                        log('WS error');
+                    }
+                };
+                
+                ws.onerror = (error) => {
+                    log('WebSocket error');
+                    reject(error);
+                };
+                
+                ws.onclose = () => {
+                    log('WebSocket disconnected');
+                    document.getElementById('wsStatus').classList.remove('connected');
+                    document.getElementById('wsStatusText').textContent = 'Disconnected';
+                    
+                    if (isConnected && currentMode === 'live') {
+                        setTimeout(() => {
+                            log('Reconnecting...');
+                            connectWebSocket();
+                        }, 3000);
+                    }
+                };
+            });
+        }
+        
+        async function loadRecentData() {
+            log(`Loading recent data...`);
+            
+            try {
+                const url = `https://api.binance.com/api/v3/klines?symbol=${currentPair}&interval=4h&limit=500`;
+                const response = await fetch(url);
+                const klines = await response.json();
+                
+                liveData = klines.map(k => ({
+                    time: k[0] / 1000,
+                    open: parseFloat(k[1]),
+                    high: parseFloat(k[2]),
+                    low: parseFloat(k[3]),
+                    close: parseFloat(k[4]),
+                    volume: parseFloat(k[5])
+                }));
+                
+                if (candleSeries) {
+                    candleSeries.setData(liveData);
+                }
+                updateLiveIndicators();
+                
+                log(`Loaded ${liveData.length} candles`);
+            } catch (error) {
+                log('Load error');
+            }
+        }
+        
+        function updateLiveChart(candle) {
+            const lastIndex = liveData.length - 1;
+            if (lastIndex >= 0 && liveData[lastIndex].time === candle.time) {
+                liveData[lastIndex] = candle;
+            } else {
+                liveData.push(candle);
+                if (liveData.length > 500) liveData.shift();
+            }
+            
+            if (candleSeries) candleSeries.update(candle);
+            updateLiveIndicators();
+        }
+        
+        function updateLiveIndicators() {
+            if (liveData.length < 200) return;
+            
+            const emaData = calculateEMA(liveData, EMA_SOURCE, EMA_LENGTH);
+            if (emaSeries) emaSeries.setData(emaData);
+            
+            const rsiData = calculateRSI(liveData, RSI_SOURCE, RSI_LENGTH);
+            if (rsiSeries) rsiSeries.setData(rsiData);
+            
+            const sarData = calculateSAR(liveData);
+            if (sarSeries) sarSeries.setData(sarData);
+            
+            liveIndicators = {
+                ema: emaData,
+                rsi: rsiData,
+                sar: sarData,
+                rangeFilter: calculateRangeFilter(liveData),
+                adx: calculateADX(liveData),
+                volumeSMA: calculateVolumeSMA(liveData)
+            };
+        }
+        
+        function calculateVolumeSMA(data) {
+            const sma = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i < VOLUME_LENGTH - 1) {
+                    sma.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - VOLUME_LENGTH + 1; j <= i; j++) {
+                        sum += data[j].volume;
+                    }
+                    sma.push(sum / VOLUME_LENGTH);
+                }
+            }
+            return sma;
+        }
+        
+        async function getAccountBalance() {
+            const baseUrl = USE_TESTNET 
+                ? 'https://testnet.binancefuture.com'
+                : 'https://fapi.binance.com';
+            
+            try {
+                const timestamp = Date.now();
+                const queryString = `timestamp=${timestamp}&recvWindow=60000`;
+                const signature = CryptoJS.HmacSHA256(queryString, binanceSecretKey).toString();
+                
+                const response = await fetch(
+                    `${baseUrl}/fapi/v2/account?${queryString}&signature=${signature}`,
+                    { headers: { 'X-MBX-APIKEY': binanceApiKey } }
+                );
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.msg || 'Balance error');
+                }
+                
+                const available = parseFloat(data.availableBalance);
+                const total = parseFloat(data.totalWalletBalance);
+                const unrealized = parseFloat(data.totalUnrealizedProfit);
+                
+                document.getElementById('availableBalance').textContent = `$${available.toFixed(2)}`;
+                document.getElementById('totalBalance').textContent = `$${total.toFixed(2)}`;
+                document.getElementById('unrealizedPnL').textContent = `${unrealized >= 0 ? '+' : ''}$${unrealized.toFixed(2)}`;
+                document.getElementById('unrealizedPnL').className = unrealized >= 0 ? 'position-value positive' : 'position-value negative';
+                
+                return available;
+                
+            } catch (error) {
+                log('Balance error');
+                document.getElementById('availableBalance').textContent = 'Error';
+                return 0;
+            }
+        }
+        
+        async function getBinancePositions() {
+            const baseUrl = USE_TESTNET 
+                ? 'https://testnet.binancefuture.com'
+                : 'https://fapi.binance.com';
+            
+            try {
+                const timestamp = Date.now();
+                const queryString = `timestamp=${timestamp}&recvWindow=60000`;
+                const signature = CryptoJS.HmacSHA256(queryString, binanceSecretKey).toString();
+                
+                const response = await fetch(
+                    `${baseUrl}/fapi/v2/positionRisk?${queryString}&signature=${signature}`,
+                    { headers: { 'X-MBX-APIKEY': binanceApiKey } }
+                );
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.msg || 'Position error');
+                }
+                
+                const activePositions = data.filter(pos => parseFloat(pos.positionAmt) !== 0);
+                const container = document.getElementById('binancePositions');
+                
+                if (activePositions.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: #848e9c; padding: 10px; font-size: 10px;">No positions</p>';
+                    return;
+                }
+                
+                const html = activePositions.map(pos => {
+                    const amt = parseFloat(pos.positionAmt);
+                    const entry = parseFloat(pos.entryPrice);
+                    const mark = parseFloat(pos.markPrice);
+                    const pnl = parseFloat(pos.unRealizedProfit);
+                    const leverage = pos.leverage;
+                    
+                    const side = amt > 0 ? 'LONG' : 'SHORT';
+                    const sideColor = amt > 0 ? '#16a34a' : '#dc2626';
+                    const pnlColor = pnl >= 0 ? 'positive' : 'negative';
+                    
+                    return `
+                        <div style="background: #131722; padding: 6px; margin-bottom: 4px; border-radius: 3px; border-left: 2px solid ${sideColor};">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                                <strong style="font-size: 10px;">${pos.symbol}</strong>
+                                <span style="font-size: 10px; font-weight: 600; color: ${sideColor};">${side} ${leverage}x</span>
+                            </div>
+                            <div style="font-size: 9px; color: #848e9c;">
+                                Size: ${Math.abs(amt).toFixed(3)} | Entry: $${entry.toFixed(2)}<br>
+                                Mark: $${mark.toFixed(2)} | P&L: <span class="${pnlColor}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                container.innerHTML = html;
+                
+            } catch (error) {
+                log('Position error');
+            }
+        }
+        
+        async function setBinanceLeverage(symbol, leverage) {
+            const baseUrl = USE_TESTNET 
+                ? 'https://testnet.binancefuture.com'
+                : 'https://fapi.binance.com';
+            
+            try {
+                const timestamp = Date.now();
+                const queryString = `symbol=${symbol}&leverage=${leverage}&timestamp=${timestamp}&recvWindow=5000`;
+                const signature = CryptoJS.HmacSHA256(queryString, binanceSecretKey).toString();
+                
+                const response = await fetch(`${baseUrl}/fapi/v1/leverage`, {
+                    method: 'POST',
+                    headers: {
+                        'X-MBX-APIKEY': binanceApiKey,
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `${queryString}&signature=${signature}`
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.msg || 'Leverage failed');
+                }
+                
+                log(`Leverage set: ${leverage}x`);
+                return data;
+                
+            } catch (error) {
+                log(`Leverage error`);
+                throw error;
+            }
+        }
+        
+        async function getAccountInfo() {
+            await getAccountBalance();
+            await getBinancePositions();
+            
+            const savedPosition = localStorage.getItem(`currentPosition_${currentPair}`);
+            if (savedPosition) {
+                currentPosition = JSON.parse(savedPosition);
+                updatePositionDisplay();
+                log(`Restored position`);
+            }
+        }
+        
+        async function placeBinanceOrder(side, quantity, price) {
+            const baseUrl = USE_TESTNET 
+                ? 'https://testnet.binancefuture.com'
+                : 'https://fapi.binance.com';
+            
+            log(`${USE_TESTNET ? 'TEST' : 'LIVE'} - ${side} order`);
+            
+            try {
+                const timestamp = Date.now();
+                const queryString = `quantity=${quantity}&recvWindow=5000&side=${side === 'long' ? 'BUY' : 'SELL'}&symbol=${currentPair}&timestamp=${timestamp}&type=MARKET`;
+                const signature = CryptoJS.HmacSHA256(queryString, binanceSecretKey).toString();
+                
+                const response = await fetch(`${baseUrl}/fapi/v1/order`, {
+                    method: 'POST',
+                    headers: {
+                        'X-MBX-APIKEY': binanceApiKey,
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    },
+                    body: `${queryString}&signature=${signature}`
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.msg || 'Order failed');
+                }
+                
+                log(`Order executed: ${data.orderId}`);
+                return data;
+                
+            } catch (error) {
+                log(`Order error`);
+                throw error;
+            }
+        }
+        
+        function checkLiveSignals(candle) {
+            if (!autoTrading) return;
+            if (liveData.length < 200) {
+                log('Insufficient data');
+                return;
+            }
+            
+            if (!checkSafetyLimits()) return;
+            
+            const i = liveData.length - 1;
+            const df = liveData[i];
+            
+            log(`Analyzing @ $${df.close.toFixed(2)}`);
+            
+            const Volume_condt = i >= VOLUME_LENGTH && 
+                df.volume > (liveIndicators.volumeSMA[i] * VOLUME_MULT);
+            
+            const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+                i < liveIndicators.ema.length && 
+                df[EMA_SOURCE] > liveIndicators.ema[i].value;
+            const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+                i < liveIndicators.ema.length && 
+                df[EMA_SOURCE] < liveIndicators.ema[i].value;
+            
+            const L_rsi = i < liveIndicators.rsi.length && 
+                liveIndicators.rsi[i].value < 80;
+            const S_rsi = i < liveIndicators.rsi.length && 
+                liveIndicators.rsi[i].value > 20;
+            
+            const { smoothrng, filt, upward, downward } = liveIndicators.rangeFilter;
+            const hband = filt[i] + smoothrng[i];
+            const lband = filt[i] - smoothrng[i];
+            const L_RF = df.high > hband && upward[i] > 0;
+            const S_RF = df.low < lband && downward[i] > 0;
+            
+            const { adx } = liveIndicators.adx;
+            const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+                i < adx.length && adx[i] > ADX_THRESHOLD;
+            
+            const L_sar = i < liveIndicators.sar.length && 
+                liveIndicators.sar[i].value < df.close;
+            const S_sar = i < liveIndicators.sar.length && 
+                liveIndicators.sar[i].value > df.close;
+            
+            const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+                                 isADXFilterEnabledAndAboveThreshold && 
+                                 isEMAFilterEnabledAndCloseAboveMA;
+            
+            const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+                                  isADXFilterEnabledAndAboveThreshold && 
+                                  isEMAFilterEnabledAndCloseBelowMA;
+            
+            if (currentPosition) {
+                const slLong = currentPosition.side === 'long' && 
+                    candle.close < currentPosition.entryPrice * (1 - STOP_LOSS_PERCENT);
+                const slShort = currentPosition.side === 'short' && 
+                    candle.close > currentPosition.entryPrice * (1 + STOP_LOSS_PERCENT);
+                
+                if (slLong || slShort) {
+                    log(`STOP LOSS`);
+                    closePosition('SL', candle.close);
+                    return;
+                }
+            }
+            
+            if (longCondition && lastSignal !== 'long') {
+                log('LONG SIGNAL');
+                lastSignal = 'long';
+                
+                if (!currentPosition) {
+                    executeTrade('long', candle.close);
+                } else if (currentPosition.side === 'short') {
+                    log('Reversing SHORT to LONG');
+                    executeTrade('long', candle.close);
+                }
+            } else if (shortCondition && lastSignal !== 'short') {
+                log('SHORT SIGNAL');
+                lastSignal = 'short';
+                
+                if (!currentPosition) {
+                    executeTrade('short', candle.close);
+                } else if (currentPosition.side === 'long') {
+                    log('Reversing LONG to SHORT');
+                    executeTrade('short', candle.close);
+                }
+            }
+        }
+        
+        async function executeTrade(side, price) {
+            if (!autoTrading && !confirm(`Execute ${side.toUpperCase()}?`)) {
+                return;
+            }
+            
+            try {
+                log(`EXECUTING ${side.toUpperCase()}`);
+                
+                if (currentPosition && currentPosition.side !== side) {
+                    await closePosition('Reverse', price);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+                
+                const positionSizePct = parseFloat(document.getElementById('positionSize').value) / 100;
+                const leverage = parseFloat(document.getElementById('leverageInput').value);
+                
+                const accountBalance = await getAccountBalance();
+                const orderValue = accountBalance * positionSizePct * leverage;
+                const quantity = (orderValue / price).toFixed(3);
+                
+                log(`Quantity: ${quantity} @ $${price.toFixed(2)}`);
+                
+                const order = await placeBinanceOrder(side, quantity, price);
+                
+                if (order.status === 'FILLED') {
+                    const stopLossPrice = side === 'long' 
+                        ? price * (1 - STOP_LOSS_PERCENT)
+                        : price * (1 + STOP_LOSS_PERCENT);
+                    
+                    currentPosition = {
+                        side: side,
+                        quantity: parseFloat(quantity),
+                        entryPrice: price,
+                        entryTime: Date.now(),
+                        stopLoss: stopLossPrice
+                    };
+                    
+                    dailyTradeCount++;
+                    lastTradeTime = Date.now();
+                    
+                    updatePositionDisplay();
+                    localStorage.setItem(`currentPosition_${currentPair}`, JSON.stringify(currentPosition));
+                    
+                    log(`${side.toUpperCase()} OPENED`);
+                }
+            } catch (error) {
+                log(`Trade failed`);
+                if (autoTrading) {
+                    toggleAutoTrading();
+                    alert('Error - auto disabled');
+                }
+            }
+        }
+        
+        async function closePosition(reason, currentPrice) {
+            if (!currentPosition) return;
+            
+            log(`CLOSING ${currentPosition.side.toUpperCase()}`);
+            
+            if (!currentPrice) {
+                currentPrice = parseFloat(document.getElementById('currentPrice').textContent.replace('$', ''));
+            }
+            
+            const pnl = currentPosition.side === 'long' 
+                ? (currentPrice - currentPosition.entryPrice) * currentPosition.quantity
+                : (currentPosition.entryPrice - currentPrice) * currentPosition.quantity;
+            
+            const pnlPercent = (pnl / (currentPosition.entryPrice * currentPosition.quantity)) * 100;
+            
+            log(`P&L: ${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)} (${pnlPercent.toFixed(2)}%)`);
+            
+            try {
+                const closingSide = currentPosition.side === 'long' ? 'short' : 'long';
+                await placeBinanceOrder(closingSide, currentPosition.quantity, currentPrice);
+                
+                dailyPnL += pnl;
+                
+                log(pnl > 0 ? 'WIN' : 'LOSS');
+                log(`Daily P&L: ${dailyPnL >= 0 ? '+' : ''}$${dailyPnL.toFixed(2)}`);
+                
+            } catch (error) {
+                log(`Close error`);
+            }
+            
+            currentPosition = null;
+            localStorage.removeItem(`currentPosition_${currentPair}`);
+            updatePositionDisplay();
+        }
+        
+        function updatePositionDisplay() {
+            if (currentPosition) {
+                document.getElementById('positionSide').textContent = currentPosition.side.toUpperCase();
+                document.getElementById('positionSide').className = 
+                    currentPosition.side === 'long' ? 'position-value positive' : 'position-value negative';
+                document.getElementById('positionAmount').textContent = 
+                    `${currentPosition.quantity.toFixed(3)}`;
+                document.getElementById('positionEntry').textContent = 
+                    `$${currentPosition.entryPrice.toFixed(2)}`;
+            } else {
+                document.getElementById('positionSide').textContent = 'None';
+                document.getElementById('positionSide').className = 'position-value';
+                document.getElementById('positionAmount').textContent = '0';
+                document.getElementById('positionEntry').textContent = '-';
+                document.getElementById('positionPnl').textContent = '$0.00';
+            }
+        }
+        
+        function updatePositionPnL(currentPrice) {
+            if (!currentPosition) return;
+            
+            const pnl = currentPosition.side === 'long'
+                ? (currentPrice - currentPosition.entryPrice) * currentPosition.quantity
+                : (currentPosition.entryPrice - currentPrice) * currentPosition.quantity;
+            
+            const pnlElement = document.getElementById('positionPnl');
+            pnlElement.textContent = `${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}`;
+            pnlElement.className = pnl >= 0 ? 'position-value positive' : 'position-value negative';
+        }
+        
+        function toggleAutoTrading() {
+            autoTrading = !autoTrading;
+            const btn = document.getElementById('autoBtn');
+            btn.classList.toggle('active', autoTrading);
+            btn.textContent = `AUTO TRADING: ${autoTrading ? 'ON' : 'OFF'}`;
+            
+            if (autoTrading) {
+                if (!isConnected) {
+                    alert('Connect first');
+                    autoTrading = false;
+                    btn.classList.remove('active');
+                    btn.textContent = 'AUTO TRADING: OFF';
+                    return;
+                }
+                
+                const confirmed = confirm(
+                    `ENABLE AUTO TRADING?\n\n` +
+                    `Pair: ${currentPair}\n` +
+                    `Mode: ${USE_TESTNET ? 'TEST' : 'LIVE'}\n` +
+                    `Continue?`
+                );
+                
+                if (!confirmed) {
+                    autoTrading = false;
+                    btn.classList.remove('active');
+                    btn.textContent = 'AUTO TRADING: OFF';
+                    return;
+                }
+                
+                log('AUTO TRADING ON');
+            } else {
+                log('AUTO TRADING OFF');
+            }
+        }
+        
+        async function manualBuy() {
+            const price = parseFloat(document.getElementById('currentPrice').textContent.replace('$', ''));
+            if (!price) {
+                alert('Wait for price');
+                return;
+            }
+            
+            if (!checkSafetyLimits()) {
+                alert('Limits reached');
+                return;
+            }
+            
+            if (confirm(`BUY/LONG @ $${price.toFixed(2)}?`)) {
+                log(`MANUAL LONG`);
+                await executeTrade('long', price);
+            }
+        }
+        
+        async function manualSell() {
+            const price = parseFloat(document.getElementById('currentPrice').textContent.replace('$', ''));
+            if (!price) {
+                alert('Wait for price');
+                return;
+            }
+            
+            if (!checkSafetyLimits()) {
+                alert('Limits reached');
+                return;
+            }
+            
+            if (confirm(`SELL/SHORT @ $${price.toFixed(2)}?`)) {
+                log(`MANUAL SHORT`);
+                await executeTrade('short', price);
+            }
+        }
+        
+        function initCharts() {
+            try {
+                const mainContainer = document.getElementById('mainChart');
+                mainChart = LightweightCharts.createChart(mainContainer, {
+                    width: mainContainer.clientWidth,
+                    height: mainContainer.clientHeight,
+                    layout: {
+                        background: { color: '#131722' },
+                        textColor: '#d1d4dc',
+                    },
+                    grid: {
+                        vertLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                        horzLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                    },
+                    timeScale: {
+                        timeVisible: true,
+                        borderColor: '#2a2e39',
+                    },
+                });
+                
+                candleSeries = mainChart.addCandlestickSeries({
+                    upColor: '#16a34a',
+                    downColor: '#dc2626',
+                    borderUpColor: '#16a34a',
+                    borderDownColor: '#dc2626',
+                    wickUpColor: '#16a34a',
+                    wickDownColor: '#dc2626',
+                });
+                
+                sarSeries = mainChart.addLineSeries({
+                    color: '#f0b90b',
+                    lineWidth: 2,
+                    lineStyle: 2,
+                    title: 'SAR',
+                });
+                
+                emaSeries = mainChart.addLineSeries({
+                    color: '#3b82f6',
+                    lineWidth: 2,
+                    title: `EMA ${EMA_LENGTH}`,
+                });
+                
+                volumeSeries = mainChart.addHistogramSeries({
+                    color: '#26a69a',
+                    priceFormat: { type: 'volume' },
+                    priceScaleId: '',
+                });
+                
+                const rsiContainer = document.getElementById('rsiChart');
+                rsiChart = LightweightCharts.createChart(rsiContainer, {
+                    width: rsiContainer.clientWidth,
+                    height: rsiContainer.clientHeight,
+                    layout: {
+                        background: { color: '#131722' },
+                        textColor: '#d1d4dc',
+                    },
+                    grid: {
+                        vertLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                        horzLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                    },
+                    timeScale: {
+                        visible: false,
+                    },
+                });
+                
+                rsiSeries = rsiChart.addLineSeries({
+                    color: '#9333ea',
+                    lineWidth: 2,
+                    title: `RSI ${RSI_LENGTH}`,
+                });
+                
+                mainChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+                    rsiChart.timeScale().setVisibleLogicalRange(range);
+                });
+                
+                return true;
+            } catch (error) {
+                log('Chart init error');
+                return false;
+            }
+        }
+        
+        function calculateSAR(df, sarStart = SAR_START_BASE, sarInc = SAR_INC_BASE, sarMax = SAR_MAX_BASE) {
+            const result = [];
+            if (df.length < 2) return result;
+            
+            let isUpTrend = true;
+            let sar = df[0].low;
+            let ep = df[0].high;
+            let af = sarStart;
+            
+            result.push({ time: df[0].time, value: sar });
+            
+            for (let i = 1; i < df.length; i++) {
+                sar = sar + af * (ep - sar);
+                
+                if (isUpTrend) {
+                    if (i >= 2) {
+                        sar = Math.min(sar, df[i-1].low, df[i-2].low);
+                    } else {
+                        sar = Math.min(sar, df[i-1].low);
+                    }
+                    
+                    if (df[i].low <= sar) {
+                        isUpTrend = false;
+                        sar = ep;
+                        ep = df[i].low;
+                        af = sarStart;
+                    } else {
+                        if (df[i].high > ep) {
+                            ep = df[i].high;
+                            af = Math.min(af + sarInc, sarMax);
+                        }
+                    }
+                } else {
+                    if (i >= 2) {
+                        sar = Math.max(sar, df[i-1].high, df[i-2].high);
+                    } else {
+                        sar = Math.max(sar, df[i-1].high);
+                    }
+                    
+                    if (df[i].high >= sar) {
+                        isUpTrend = true;
+                        sar = ep;
+                        ep = df[i].high;
+                        af = sarStart;
+                    } else {
+                        if (df[i].low < ep) {
+                            ep = df[i].low;
+                            af = Math.min(af + sarInc, sarMax);
+                        }
+                    }
+                }
+                
+                result.push({ time: df[i].time, value: sar });
+            }
+            
+            return result;
+        }
+        
+        function calculateEMA(df, source, length) {
+            const result = [];
+            const data = df.map(d => d[source]);
+            const multiplier = 2 / (length + 1);
+            
+            let ema = data[0];
+            result.push({ time: df[0].time, value: ema });
+            
+            for (let i = 1; i < data.length; i++) {
+                ema = (data[i] - ema) * multiplier + ema;
+                result.push({ time: df[i].time, value: ema });
+            }
+            
+            return result;
+        }
+        
+        function calculateRSI(df, source, length) {
+            const result = [];
+            const series = df.map(d => d[source]);
+            const n = series.length;
+            
+            const delta = [];
+            for (let i = 0; i < n; i++) {
+                delta.push(i === 0 ? 0 : series[i] - series[i-1]);
+            }
+            
+            const gain = delta.map(d => d > 0 ? d : 0);
+            const loss = delta.map(d => d < 0 ? -d : 0);
+            
+            const alpha = 1.0 / length;
+            const avg_gain = [];
+            const avg_loss = [];
+            
+            let sum_gain = 0;
+            let sum_loss = 0;
+            
+            for (let i = 0; i < Math.min(length, n); i++) {
+                sum_gain += gain[i];
+                sum_loss += loss[i];
+                avg_gain.push(sum_gain / (i + 1));
+                avg_loss.push(sum_loss / (i + 1));
+            }
+            
+            for (let i = length; i < n; i++) {
+                avg_gain.push(alpha * gain[i] + (1 - alpha) * avg_gain[i-1]);
+                avg_loss.push(alpha * loss[i] + (1 - alpha) * avg_loss[i-1]);
+            }
+            
+            for (let i = 0; i < n; i++) {
+                let rsi = 50;
+                
+                if (i >= length - 1) {
+                    if (avg_loss[i] === 0) {
+                        rsi = 100;
+                    } else if (avg_gain[i] === 0) {
+                        rsi = 0;
+                    } else {
+                        const rs = avg_gain[i] / avg_loss[i];
+                        rsi = 100 - (100 / (1 + rs));
+                    }
+                }
+                
+                result.push({ time: df[i].time, value: rsi });
+            }
+            
+            return result;
+        }
+        
+        function calculateRangeFilter(df) {
+            const src = df.map(d => d[SRC]);
+            const n = df.length;
+            
+            const src_change = [0];
+            for (let i = 1; i < n; i++) {
+                src_change.push(Math.abs(src[i] - src[i-1]));
+            }
+            
+            const avrng = [];
+            const alpha = 2 / (RANGE_PERIOD + 1);
+            avrng.push(src_change[0]);
+            for (let i = 1; i < n; i++) {
+                avrng.push(alpha * src_change[i] + (1 - alpha) * avrng[i-1]);
+            }
+            
+            const wper = RANGE_PERIOD * 2 - 1;
+            const smoothAlpha = 2 / (wper + 1);
+            const smoothrng = [];
+            smoothrng.push(avrng[0] * RANGE_MULT);
+            for (let i = 1; i < n; i++) {
+                smoothrng.push((smoothAlpha * avrng[i] + (1 - smoothAlpha) * (smoothrng[i-1] / RANGE_MULT)) * RANGE_MULT);
+            }
+            
+            const filt = [];
+            const upward = [];
+            const downward = [];
+            
+            filt.push(src[0]);
+            upward.push(0);
+            downward.push(0);
+            
+            for (let i = 1; i < n; i++) {
+                let filtValue;
+                
+                if (src[i] > filt[i-1]) {
+                    const candidate = src[i] - smoothrng[i];
+                    filtValue = candidate < filt[i-1] ? filt[i-1] : candidate;
+                } else {
+                    const candidate = src[i] + smoothrng[i];
+                    filtValue = candidate > filt[i-1] ? filt[i-1] : candidate;
+                }
+                
+                filt.push(filtValue);
+                
+                if (filtValue > filt[i-1]) {
+                    upward.push(upward[i-1] + 1);
+                    downward.push(0);
+                } else if (filtValue < filt[i-1]) {
+                    upward.push(0);
+                    downward.push(downward[i-1] + 1);
+                } else {
+                    upward.push(upward[i-1]);
+                    downward.push(downward[i-1]);
+                }
+            }
+            
+            return { smoothrng, filt, upward, downward };
+        }
+        
+        function calculateADX(df) {
+            const high = df.map(d => d.high);
+            const low = df.map(d => d.low);
+            const close = df.map(d => d.close);
+            const n = df.length;
+            
+            const true_range = [];
+            const dm_plus = [];
+            const dm_minus = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (i === 0) {
+                    true_range.push(high[i] - low[i]);
+                    dm_plus.push(0);
+                    dm_minus.push(0);
+                } else {
+                    const tr1 = high[i] - low[i];
+                    const tr2 = Math.abs(high[i] - close[i-1]);
+                    const tr3 = Math.abs(low[i] - close[i-1]);
+                    true_range.push(Math.max(tr1, tr2, tr3));
+                    
+                    const high_diff = high[i] - high[i-1];
+                    const low_diff = low[i-1] - low[i];
+                    
+                    dm_plus.push((high_diff > low_diff && high_diff > 0) ? high_diff : 0);
+                    dm_minus.push((low_diff > high_diff && low_diff > 0) ? low_diff : 0);
+                }
+            }
+            
+            const alpha = 1 / ADX_DI_LENGTH;
+            const tr_smooth = [true_range[0]];
+            const dm_plus_smooth = [dm_plus[0]];
+            const dm_minus_smooth = [dm_minus[0]];
+            
+            for (let i = 1; i < n; i++) {
+                tr_smooth.push(alpha * true_range[i] + (1 - alpha) * tr_smooth[i-1]);
+                dm_plus_smooth.push(alpha * dm_plus[i] + (1 - alpha) * dm_plus_smooth[i-1]);
+                dm_minus_smooth.push(alpha * dm_minus[i] + (1 - alpha) * dm_minus_smooth[i-1]);
+            }
+            
+            const di_plus = [];
+            const di_minus = [];
+            const dx = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (tr_smooth[i] === 0) {
+                    di_plus.push(0);
+                    di_minus.push(0);
+                    dx.push(0);
+                } else {
+                    const plus = 100 * dm_plus_smooth[i] / tr_smooth[i];
+                    const minus = 100 * dm_minus_smooth[i] / tr_smooth[i];
+                    di_plus.push(plus);
+                    di_minus.push(minus);
+                    
+                    dx.push((plus + minus === 0) ? 0 : 100 * Math.abs(plus - minus) / (plus + minus));
+                }
+            }
+            
+            const adx = [];
+            for (let i = 0; i < n; i++) {
+                if (i < ADX_SMOOTHING - 1) {
+                    adx.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - ADX_SMOOTHING + 1; j <= i; j++) {
+                        sum += dx[j];
+                    }
+                    adx.push(sum / ADX_SMOOTHING);
+                }
+            }
+            
+            return { di_plus, di_minus, adx };
+        }
+        
+        class Strategy {
+            constructor() {
+                this.equity = INITIAL_CAPITAL;
+                this.position_size = 0;
+                this.position_avg_price = 0;
+                this.position_entry_time = null;
+                this.trades = [];
+                this.equity_curve = [];
+                
+                this.closedtrades = 0;
+                this.wintrades = 0;
+                this.losstrades = 0;
+                this.grossprofit = 0;
+                this.grossloss = 0;
+            }
+            
+            calculate_contracts(price) {
+                return (PERCENT_OF_EQUITY_TO_TRADE * this.equity / price * LEVERAGE);
+            }
+            
+            is_in_long_position() {
+                return this.position_size > 0;
+            }
+            
+            is_in_short_position() {
+                return this.position_size < 0;
+            }
+            
+            strategy_entry_long(price, timestamp) {
+                if (this.is_in_long_position()) return;
+                
+                if (this.is_in_short_position()) {
+                    this._close_full_position(price, 'Reverse', timestamp);
+                }
+                
+                const contracts = this.calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price + slippage_amount;
+                
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                this.position_size = contracts;
+                this.position_avg_price = entry_price;
+                this.position_entry_time = timestamp;
+                this.equity -= commission;
+            }
+            
+            strategy_entry_short(price, timestamp) {
+                if (this.is_in_short_position()) return;
+                
+                if (this.is_in_long_position()) {
+                    this._close_full_position(price, 'Reverse', timestamp);
+                }
+                
+                const contracts = this.calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price - slippage_amount;
+                
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                this.position_size = -contracts;
+                this.position_avg_price = entry_price;
+                this.position_entry_time = timestamp;
+                this.equity -= commission;
+            }
+            
+            _close_full_position(price, reason, timestamp) {
+                if (this.position_size === 0) return;
+                
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                
+                let exit_price, pnl;
+                if (this.is_in_long_position()) {
+                    exit_price = price - slippage_amount;
+                    pnl = this.position_size * (exit_price - this.position_avg_price);
+                } else {
+                    exit_price = price + slippage_amount;
+                    pnl = Math.abs(this.position_size) * (this.position_avg_price - exit_price);
+                }
+                
+                const transaction_value = Math.abs(this.position_size) * exit_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                const net_pnl = pnl - commission;
+                this.equity += net_pnl;
+                
+                this.closedtrades += 1;
+                if (net_pnl > 0) {
+                    this.wintrades += 1;
+                    this.grossprofit += net_pnl;
+                } else {
+                    this.losstrades += 1;
+                    this.grossloss += Math.abs(net_pnl);
+                }
+                
+                this.trades.push({
+                    entry_time: this.position_entry_time,
+                    exit_time: timestamp,
+                    type: this.is_in_long_position() ? 'long' : 'short',
+                    entry_price: this.position_avg_price,
+                    exit_price: exit_price,
+                    contracts: Math.abs(this.position_size),
+                    pnl: net_pnl,
+                    pnl_pct: (net_pnl / (Math.abs(this.position_size) * this.position_avg_price)) * 100,
+                    reason: reason,
+                    equity_after: this.equity
+                });
+                
+                this.position_size = 0;
+                this.position_avg_price = 0;
+                this.position_entry_time = null;
+            }
+        }
+        
+        async function runFullBacktest() {
+            document.getElementById('status').textContent = 'Running...';
+            document.getElementById('loader').classList.remove('hidden');
+            
+            if (!mainChart) {
+                if (!initCharts()) {
+                    alert('Chart init failed');
+                    return;
+                }
+            }
+            
+            if (historicalData.length === 0) {
+                const success = await loadDataFrom2017();
+                if (!success) {
+                    alert('Data load failed');
+                    document.getElementById('loader').classList.add('hidden');
+                    return;
+                }
+            }
+            
+            updateLoadingText('Calculating...');
+            
+            candleSeries.setData(historicalData);
+            
+            log(`Running backtest...`);
+            
+            const volume_sma = [];
+            for (let i = 0; i < historicalData.length; i++) {
+                if (i < VOLUME_LENGTH - 1) {
+                    volume_sma.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - VOLUME_LENGTH + 1; j <= i; j++) {
+                        sum += historicalData[j].volume;
+                    }
+                    volume_sma.push(sum / VOLUME_LENGTH);
+                }
+            }
+            
+            const emaData = calculateEMA(historicalData, EMA_SOURCE, EMA_LENGTH);
+            emaSeries.setData(emaData);
+            
+            const rsiData = calculateRSI(historicalData, RSI_SOURCE, RSI_LENGTH);
+            rsiSeries.setData(rsiData);
+            
+            const { smoothrng, filt, upward, downward } = calculateRangeFilter(historicalData);
+            const { di_plus, di_minus, adx } = calculateADX(historicalData);
+            const sarData = calculateSAR(historicalData);
+            sarSeries.setData(sarData);
+            
+            const volumeData = historicalData.map(c => ({
+                time: c.time,
+                value: c.volume,
+                color: c.close >= c.open ? 'rgba(22, 163, 74, 0.5)' : 'rgba(220, 38, 38, 0.5)'
+            }));
+            volumeSeries.setData(volumeData);
+            
+            updateLoadingText('Detecting signals...');
+            
+            let longSignalCount = 0;
+            let shortSignalCount = 0;
+            const signals = [];
+            
+            for (let i = 0; i < historicalData.length; i++) {
+                const df = historicalData[i];
+                
+                const Volume_condt = i >= VOLUME_LENGTH && df.volume > (volume_sma[i] * VOLUME_MULT);
+                
+                const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] > emaData[i].value;
+                const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] < emaData[i].value;
+                
+                const L_rsi = i < rsiData.length && rsiData[i].value < 80;
+                const S_rsi = i < rsiData.length && rsiData[i].value > 20;
+                
+                const hband = filt[i] + smoothrng[i];
+                const lband = filt[i] - smoothrng[i];
+                const L_RF = df.high > hband && upward[i] > 0;
+                const S_RF = df.low < lband && downward[i] > 0;
+                
+                const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+                    i < adx.length && adx[i] > ADX_THRESHOLD;
+                
+                const L_sar = i < sarData.length && sarData[i].value < df.close;
+                const S_sar = i < sarData.length && sarData[i].value > df.close;
+                
+                const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+                                     isADXFilterEnabledAndAboveThreshold && 
+                                     isEMAFilterEnabledAndCloseAboveMA;
+                
+                const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+                                      isADXFilterEnabledAndAboveThreshold && 
+                                      isEMAFilterEnabledAndCloseBelowMA;
+                
+                if (longCondition) longSignalCount++;
+                if (shortCondition) shortSignalCount++;
+                
+                signals.push({ long: longCondition, short: shortCondition });
+            }
+            
+            log(`${longSignalCount} LONG, ${shortSignalCount} SHORT`);
+            
+            document.getElementById('longSignals').textContent = longSignalCount;
+            document.getElementById('shortSignals').textContent = shortSignalCount;
+            
+            updateLoadingText('Simulating...');
+            
+            const strategy = new Strategy();
+            const start_index = Math.max(VOLUME_LENGTH, RSI_LENGTH, EMA_LENGTH, ADX_SMOOTHING) + 10;
+            const markers = [];
+            
+            for (let i = start_index; i < historicalData.length; i++) {
+                const current_bar = historicalData[i];
+                const current_price = current_bar.close;
+                const timestamp = current_bar.time;
+                
+                strategy.equity_curve.push(strategy.equity);
+                
+                const slLongClose = strategy.is_in_long_position() && 
+                    current_price < strategy.position_avg_price * (1 - STOP_LOSS_PERCENT);
+                const slShortClose = strategy.is_in_short_position() && 
+                    current_price > strategy.position_avg_price * (1 + STOP_LOSS_PERCENT);
+                
+                if (slLongClose) {
+                    strategy._close_full_position(current_price, 'SL Long', timestamp);
+                    markers.push({
+                        time: timestamp,
+                        position: 'aboveBar',
+                        color: '#dc2626',
+                        shape: 'circle',
+                        text: 'SL'
+                    });
+                }
+                
+                if (slShortClose) {
+                    strategy._close_full_position(current_price, 'SL Short', timestamp);
+                    markers.push({
+                        time: timestamp,
+                        position: 'belowBar',
+                        color: '#dc2626',
+                        shape: 'circle',
+                        text: 'SL'
+                    });
+                }
+                
+                if (signals[i].long && !strategy.is_in_long_position()) {
+                    strategy.strategy_entry_long(current_price, timestamp);
+                    markers.push({
+                        time: timestamp,
+                        position: 'belowBar',
+                        color: '#16a34a',
+                        shape: 'arrowUp',
+                        text: 'L'
+                    });
+                }
+                
+                if (signals[i].short && !strategy.is_in_short_position()) {
+                    strategy.strategy_entry_short(current_price, timestamp);
+                    markers.push({
+                        time: timestamp,
+                        position: 'aboveBar',
+                        color: '#dc2626',
+                        shape: 'arrowDown',
+                        text: 'S'
+                    });
+                }
+            }
+            
+            if (strategy.position_size !== 0) {
+                strategy._close_full_position(
+                    historicalData[historicalData.length - 1].close,
+                    'Final',
+                    historicalData[historicalData.length - 1].time
+                );
+            }
+            
+            candleSeries.setMarkers(markers);
+            
+            updateLoadingText('Done!');
+            
+            const profit = strategy.equity - INITIAL_CAPITAL;
+            const profit_pct = (profit / INITIAL_CAPITAL) * 100;
+            const win_rate = strategy.closedtrades > 0 ? 
+                (strategy.wintrades / strategy.closedtrades * 100) : 0;
+            const profit_factor = strategy.grossloss > 0 ? 
+                (strategy.grossprofit / strategy.grossloss) : 0;
+            
+            let maxDrawdown = 0;
+            let peak = INITIAL_CAPITAL;
+            for (let equity of strategy.equity_curve) {
+                if (equity > peak) peak = equity;
+                const drawdown = ((peak - equity) / peak) * 100;
+                if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+            }
+            
+            const returns = [];
+            for (let i = 1; i < strategy.equity_curve.length; i++) {
+                returns.push((strategy.equity_curve[i] - strategy.equity_curve[i-1]) / strategy.equity_curve[i-1]);
+            }
+            
+            let sharpeRatio = 0;
+            if (returns.length > 0) {
+                const meanReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+                const variance = returns.reduce((sum, r) => sum + Math.pow(r - meanReturn, 2), 0) / returns.length;
+                const stdDev = Math.sqrt(variance);
+                if (stdDev > 0) {
+                    sharpeRatio = (meanReturn / stdDev) * Math.sqrt(252 * 6);
+                }
+            }
+            
+            document.getElementById('closedTrades').textContent = strategy.closedtrades;
+            document.getElementById('winTrades').textContent = strategy.wintrades;
+            document.getElementById('lossTrades').textContent = strategy.losstrades;
+            document.getElementById('winRate').textContent = win_rate.toFixed(2) + '%';
+            document.getElementById('winRate').className = win_rate > 50 ? 
+                'result-value positive' : 'result-value negative';
+            document.getElementById('grossProfit').textContent = '$' + strategy.grossprofit.toFixed(2);
+            document.getElementById('grossLoss').textContent = '$' + strategy.grossloss.toFixed(2);
+            document.getElementById('profitFactor').textContent = profit_factor.toFixed(3);
+            document.getElementById('netProfit').textContent = 
+                `$${profit.toFixed(2)} (${profit_pct.toFixed(2)}%)`;
+            document.getElementById('netProfit').className = profit > 0 ? 
+                'result-value positive' : 'result-value negative';
+            document.getElementById('sharpeRatio').textContent = sharpeRatio.toFixed(2);
+            document.getElementById('sharpeRatio').className = sharpeRatio > 1.5 ? 
+                'result-value positive' : (sharpeRatio > 0.5 ? 'result-value neutral' : 'result-value negative');
+            document.getElementById('maxDrawdown').textContent = maxDrawdown.toFixed(2) + '%';
+            document.getElementById('finalEquity').textContent = '$' + strategy.equity.toFixed(2);
+            
+            const tradesList = document.getElementById('tradesList');
+            if (strategy.trades.length > 0) {
+                const recentTrades = strategy.trades.slice(-20).reverse();
+                tradesList.innerHTML = recentTrades.map((t, idx) => {
+                    const entryDate = new Date(t.entry_time * 1000).toISOString().split('T')[0];
+                    const exitDate = new Date(t.exit_time * 1000).toISOString().split('T')[0];
+                    const tradeNum = strategy.trades.length - idx;
+                    
+                    return `
+                        <div class="trade-item ${t.type === 'long' ? 'trade-long' : 'trade-short'}">
+                            <div style="display: flex; justify-content: space-between;">
+                                <strong>#${tradeNum} ${t.type.toUpperCase()}</strong>
+                                <span class="${t.pnl > 0 ? 'positive' : 'negative'}">
+                                    ${t.pnl > 0 ? '+' : ''}${t.pnl.toFixed(2)} (${t.pnl_pct.toFixed(2)}%)
+                                </span>
+                            </div>
+                            <div style="color: #848e9c; font-size: 9px; margin-top: 4px;">
+                                Entry: $${t.entry_price.toFixed(2)} @ ${entryDate}<br>
+                                Exit: $${t.exit_price.toFixed(2)} @ ${exitDate}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            log(`COMPLETE`);
+            log(`Profit: $${profit.toFixed(2)} (${profit_pct.toFixed(2)}%)`);
+            log(`Sharpe: ${sharpeRatio.toFixed(2)} | DD: ${maxDrawdown.toFixed(1)}%`);
+            
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('status').textContent = 'Complete';
+        }
+        
+        window.addEventListener('load', () => {
+            log('TRADING BOT ENHANCED');
+            log(`Mode: ${USE_TESTNET ? 'TESTNET' : 'LIVE'}`);
+            log(`Pair: ${currentPair}`);
+            log('Ready');
+            
+            updateCacheInfo();
+        });
+        
+        function showOptimizerSettings() {
+            document.getElementById('backtestPanel').style.display = 'none';
+            document.getElementById('optimizerPanel').classList.remove('hidden');
+            log('Optimizer settings opened');
+        }
+        
+        function hideOptimizerSettings() {
+            document.getElementById('backtestPanel').style.display = 'block';
+            document.getElementById('optimizerPanel').classList.add('hidden');
+            document.getElementById('optimizerProgress').classList.add('hidden');
+            log('Back to backtest');
+        }
+        
+        async function startOptimization() {
+            if (optimizerRunning) {
+                alert('Already running');
+                return;
+            }
+            
+            if (historicalData.length === 0) {
+                alert('Run backtest first');
+                return;
+            }
+            
+            const goal = document.getElementById('optimizationGoal').value;
+            const method = document.getElementById('searchMethod').value;
+            
+            const confirmed = confirm(
+                `Start optimization?\n\n` +
+                `Pair: ${currentPair}\n` +
+                `Goal: ${goal}\n` +
+                `Method: ${method}\n\n` +
+                `This may take 1-2 hours.`
+            );
+            
+            if (!confirmed) return;
+            
+            optimizerRunning = true;
+            optimizerResults = [];
+            currentTestIndex = 0;
+            optimizerStartTime = Date.now();
+            
+            document.getElementById('optimizerProgress').classList.remove('hidden');
+            document.getElementById('optimizerResults').innerHTML = '';
+            
+            log(`OPTIMIZER STARTED - Goal: ${goal}`);
+            
+            const paramSets = generateParameterSets(method);
+            totalTests = paramSets.length;
+            
+            log(`Testing ${totalTests} combinations...`);
+            
+            for (let i = 0; i < paramSets.length; i++) {
+                if (!optimizerRunning) {
+                    log('Stopped by user');
+                    break;
+                }
+                
+                currentTestIndex = i + 1;
+                const params = paramSets[i];
+                
+                const progress = ((i + 1) / totalTests * 100).toFixed(1);
+                document.getElementById('progressBar').style.width = progress + '%';
+                document.getElementById('optimizerStatus').textContent = 
+                    `Testing ${i + 1}/${totalTests}`;
+                
+                const elapsed = Date.now() - optimizerStartTime;
+                const avgTime = elapsed / (i + 1);
+                const remaining = avgTime * (totalTests - i - 1);
+                const etaMinutes = Math.ceil(remaining / 60000);
+                document.getElementById('optimizerETA').textContent = 
+                    `ETA: ${etaMinutes}m`;
+                
+                const result = await runBacktestWithParams(params);
+                
+                if (result) {
+                    const score = calculateScore(result, goal);
+                    
+                    optimizerResults.push({
+                        params: params,
+                        metrics: result,
+                        score: score
+                    });
+                    
+                    const sorted = [...optimizerResults].sort((a, b) => b.score - a.score);
+                    const best = sorted[0];
+                    
+                    document.getElementById('bestScore').textContent = best.score.toFixed(2);
+                    document.getElementById('bestMetrics').textContent = 
+                        `Profit: ${best.metrics.netProfitPct.toFixed(1)}% | Sharpe: ${best.metrics.sharpeRatio.toFixed(2)} | DD: ${best.metrics.maxDrawdown.toFixed(1)}%`;
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+            
+            if (optimizerRunning) {
+                displayOptimizationResults();
+                log('OPTIMIZATION COMPLETE');
+                alert(`Complete! Tested ${totalTests} combinations.`);
+            }
+            
+            optimizerRunning = false;
+        }
+        
+        function generateParameterSets(method) {
+            const sets = [];
+            
+            if (method === 'random') {
+                for (let i = 0; i < 300; i++) {
+                    sets.push({
+                        SAR_START: 0.01 + Math.random() * 0.15,
+                        SAR_INC: 0.02 + Math.random() * 0.28,
+                        SAR_MAX: 0.15 + Math.random() * 0.25,
+                        STOP_LOSS: 0.02 + Math.random() * 0.18,
+                        VOLUME_MULT: 1.5 + Math.random() * 1.0,
+                        ADX_THRESHOLD: 15 + Math.random() * 20
+                    });
+                }
+            } else if (method === 'grid') {
+                const sarStarts = [0.01, 0.02, 0.05, 0.08, 0.12];
+                const sarIncs = [0.05, 0.10, 0.15, 0.20, 0.25];
+                const stopLosses = [0.03, 0.05, 0.07, 0.10, 0.15];
+                
+                for (let ss of sarStarts) {
+                    for (let si of sarIncs) {
+                        for (let sl of stopLosses) {
+                            sets.push({
+                                SAR_START: ss,
+                                SAR_INC: si,
+                                SAR_MAX: si * 2,
+                                STOP_LOSS: sl,
+                                VOLUME_MULT: VOLUME_MULT,
+                                ADX_THRESHOLD: ADX_THRESHOLD
+                            });
+                        }
+                    }
+                }
+            } else {
+                for (let i = 0; i < 200; i++) {
+                    const base = optimizerResults.length > 0 
+                        ? optimizerResults.sort((a, b) => b.score - a.score)[0].params
+                        : {
+                            SAR_START: 0.05,
+                            SAR_INC: 0.10,
+                            SAR_MAX: 0.20,
+                            STOP_LOSS: 0.05,
+                            VOLUME_MULT: VOLUME_MULT,
+                            ADX_THRESHOLD: ADX_THRESHOLD
+                        };
+                    
+                    sets.push({
+                        SAR_START: Math.max(0.01, base.SAR_START + (Math.random() - 0.5) * 0.04),
+                        SAR_INC: Math.max(0.02, base.SAR_INC + (Math.random() - 0.5) * 0.08),
+                        SAR_MAX: Math.max(0.10, base.SAR_MAX + (Math.random() - 0.5) * 0.08),
+                        STOP_LOSS: Math.max(0.02, base.STOP_LOSS + (Math.random() - 0.5) * 0.04),
+                        VOLUME_MULT: Math.max(1.2, base.VOLUME_MULT + (Math.random() - 0.5) * 0.6),
+                        ADX_THRESHOLD: Math.max(10, base.ADX_THRESHOLD + (Math.random() - 0.5) * 10)
+                    });
+                }
+            }
+            
+            return sets;
+        }
+        
+        function calculateScore(metrics, goal) {
+            if (goal === 'sharpe') {
+                return metrics.sharpeRatio * 10 - metrics.maxDrawdown * 0.3;
+            } else if (goal === 'profit') {
+                return metrics.netProfitPct;
+            } else if (goal === 'balanced') {
+                return metrics.netProfitPct * 0.5 + metrics.sharpeRatio * 5 - metrics.maxDrawdown * 0.5 + metrics.profitFactor * 2;
+            } else {
+                return metrics.netProfitPct * 0.3 - metrics.maxDrawdown * 1.5 + metrics.sharpeRatio * 3;
+            }
+        }
+        
+        async function runBacktestWithParams(params) {
+            try {
+                const volume_sma = [];
+                for (let i = 0; i < historicalData.length; i++) {
+                    if (i < VOLUME_LENGTH - 1) {
+                        volume_sma.push(0);
+                    } else {
+                        let sum = 0;
+                        for (let j = i - VOLUME_LENGTH + 1; j <= i; j++) {
+                            sum += historicalData[j].volume;
+                        }
+                        volume_sma.push(sum / VOLUME_LENGTH);
+                    }
+                }
+                
+                const emaData = calculateEMA(historicalData, EMA_SOURCE, EMA_LENGTH);
+                const rsiData = calculateRSI(historicalData, RSI_SOURCE, RSI_LENGTH);
+                const { smoothrng, filt, upward, downward } = calculateRangeFilter(historicalData);
+                const { adx } = calculateADX(historicalData);
+                const sarData = calculateSAR(historicalData, params.SAR_START, params.SAR_INC, params.SAR_MAX);
+                
+                const signals = [];
+                for (let i = 0; i < historicalData.length; i++) {
+                    const df = historicalData[i];
+                    
+                    const Volume_condt = i >= VOLUME_LENGTH && df.volume > (volume_sma[i] * params.VOLUME_MULT);
+                    const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+                        i < emaData.length && df[EMA_SOURCE] > emaData[i].value;
+                    const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+                        i < emaData.length && df[EMA_SOURCE] < emaData[i].value;
+                    const L_rsi = i < rsiData.length && rsiData[i].value < 80;
+                    const S_rsi = i < rsiData.length && rsiData[i].value > 20;
+                    
+                    const hband = filt[i] + smoothrng[i];
+                    const lband = filt[i] - smoothrng[i];
+                    const L_RF = df.high > hband && upward[i] > 0;
+                    const S_RF = df.low < lband && downward[i] > 0;
+                    
+                    const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+                        i < adx.length && adx[i] > params.ADX_THRESHOLD;
+                    
+                    const L_sar = i < sarData.length && sarData[i].value < df.close;
+                    const S_sar = i < sarData.length && sarData[i].value > df.close;
+                    
+                    const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+                                         isADXFilterEnabledAndAboveThreshold && 
+                                         isEMAFilterEnabledAndCloseAboveMA;
+                    
+                    const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+                                          isADXFilterEnabledAndAboveThreshold && 
+                                          isEMAFilterEnabledAndCloseBelowMA;
+                    
+                    signals.push({ long: longCondition, short: shortCondition });
+                }
+                
+                const strategy = new Strategy();
+                const start_index = Math.max(VOLUME_LENGTH, RSI_LENGTH, EMA_LENGTH, ADX_SMOOTHING) + 10;
+                
+                for (let i = start_index; i < historicalData.length; i++) {
+                    const current_bar = historicalData[i];
+                    const current_price = current_bar.close;
+                    const timestamp = current_bar.time;
+                    
+                    strategy.equity_curve.push(strategy.equity);
+                    
+                    const slLongClose = strategy.is_in_long_position() && 
+                        current_price < strategy.position_avg_price * (1 - params.STOP_LOSS);
+                    const slShortClose = strategy.is_in_short_position() && 
+                        current_price > strategy.position_avg_price * (1 + params.STOP_LOSS);
+                    
+                    if (slLongClose) {
+                        strategy._close_full_position(current_price, 'SL Long', timestamp);
+                    }
+                    
+                    if (slShortClose) {
+                        strategy._close_full_position(current_price, 'SL Short', timestamp);
+                    }
+                    
+                    if (signals[i].long && !strategy.is_in_long_position()) {
+                        strategy.strategy_entry_long(current_price, timestamp);
+                    }
+                    
+                    if (signals[i].short && !strategy.is_in_short_position()) {
+                        strategy.strategy_entry_short(current_price, timestamp);
+                    }
+                }
+                
+                if (strategy.position_size !== 0) {
+                    strategy._close_full_position(
+                        historicalData[historicalData.length - 1].close,
+                        'Final',
+                        historicalData[historicalData.length - 1].time
+                    );
+                }
+                
+                const profit = strategy.equity - INITIAL_CAPITAL;
+                const profitPct = (profit / INITIAL_CAPITAL) * 100;
+                const winRate = strategy.closedtrades > 0 ? 
+                    (strategy.wintrades / strategy.closedtrades * 100) : 0;
+                const profitFactor = strategy.grossloss > 0 ? 
+                    (strategy.grossprofit / strategy.grossloss) : 0;
+                
+                let maxDrawdown = 0;
+                let peak = INITIAL_CAPITAL;
+                for (let equity of strategy.equity_curve) {
+                    if (equity > peak) peak = equity;
+                    const drawdown = ((peak - equity) / peak) * 100;
+                    if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+                }
+                
+                const returns = [];
+                for (let i = 1; i < strategy.equity_curve.length; i++) {
+                    returns.push((strategy.equity_curve[i] - strategy.equity_curve[i-1]) / strategy.equity_curve[i-1]);
+                }
+                
+                let sharpeRatio = 0;
+                if (returns.length > 0) {
+                    const meanReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+                    const variance = returns.reduce((sum, r) => sum + Math.pow(r - meanReturn, 2), 0) / returns.length;
+                    const stdDev = Math.sqrt(variance);
+                    if (stdDev > 0) {
+                        sharpeRatio = (meanReturn / stdDev) * Math.sqrt(252 * 6);
+                    }
+                }
+                
+                return {
+                    netProfit: profit,
+                    netProfitPct: profitPct,
+                    profitFactor: profitFactor,
+                    winRate: winRate,
+                    totalTrades: strategy.closedtrades,
+                    maxDrawdown: maxDrawdown,
+                    sharpeRatio: sharpeRatio,
+                    finalEquity: strategy.equity
+                };
+                
+            } catch (error) {
+                console.error('Backtest error:', error);
+                return null;
+            }
+        }
+        
+        function stopOptimization() {
+            if (!optimizerRunning) return;
+            
+            if (confirm('Stop optimization?')) {
+                optimizerRunning = false;
+                log('Stopped');
+                
+                if (optimizerResults.length > 0) {
+                    displayOptimizationResults();
+                }
+            }
+        }
+        
+        function displayOptimizationResults() {
+            const goal = document.getElementById('optimizationGoal').value;
+            const sorted = [...optimizerResults].sort((a, b) => b.score - a.score);
+            const top20 = sorted.slice(0, 20);
+            
+            let html = `
+                <div style="background: #1e222d; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                    <h3 style="color: #f0b90b; margin-bottom: 10px; font-size: 12px;">
+                        TOP 20 RESULTS (${goal})
+                    </h3>
+                    <div style="font-size: 9px; color: #848e9c; margin-bottom: 8px;">
+                        Click to apply parameters
+                    </div>
+            `;
+            
+            top20.forEach((result, index) => {
+                const m = result.metrics;
+                const p = result.params;
+                const rank = index + 1;
+                
+                const profitColor = m.netProfitPct > 0 ? '#16a34a' : '#dc2626';
+                const sharpeBadge = m.sharpeRatio > 1.5 ? 'badge-excellent' : (m.sharpeRatio > 0.8 ? 'badge-good' : 'badge-poor');
+                const ddBadge = m.maxDrawdown < 20 ? 'badge-excellent' : (m.maxDrawdown < 35 ? 'badge-good' : 'badge-poor');
+                
+                html += `
+                    <div style="background: #131722; padding: 8px; margin-bottom: 6px; border-radius: 4px; cursor: pointer; border-left: 3px solid ${profitColor};" 
+                         onclick='applyOptimizedParams(${JSON.stringify(p)})'>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                            <strong style="color: #f0b90b; font-size: 11px;">#${rank} Score: ${result.score.toFixed(1)}</strong>
+                            <span style="color: ${profitColor}; font-weight: bold; font-size: 11px;">
+                                ${m.netProfitPct > 0 ? '+' : ''}${m.netProfitPct.toFixed(1)}%
+                            </span>
+                        </div>
+                        <div style="font-size: 9px; color: #d1d4dc; margin-bottom: 3px;">
+                            Sharpe: <span class="optimizer-metric-badge ${sharpeBadge}">${m.sharpeRatio.toFixed(2)}</span>
+                            DD: <span class="optimizer-metric-badge ${ddBadge}">${m.maxDrawdown.toFixed(1)}%</span>
+                            PF: ${m.profitFactor.toFixed(2)} | WR: ${m.winRate.toFixed(0)}%
+                        </div>
+                        <div style="font-size: 8px; color: #848e9c;">
+                            SAR: ${p.SAR_START.toFixed(3)}/${p.SAR_INC.toFixed(3)}/${p.SAR_MAX.toFixed(3)} | 
+                            SL: ${(p.STOP_LOSS*100).toFixed(1)}% | 
+                            Vol: ${p.VOLUME_MULT.toFixed(2)} | 
+                            ADX: ${p.ADX_THRESHOLD.toFixed(0)}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `
+                    <div style="margin-top: 10px; padding: 8px; background: #131722; border-radius: 4px; font-size: 9px; color: #848e9c; line-height: 1.6;">
+                        <strong style="color: #f0b90b;">Legend:</strong><br>
+                        Sharpe Ratio: >1.5 excellent, 0.8-1.5 good, <0.8 poor<br>
+                        Max Drawdown: <20% excellent, 20-35% good, >35% poor<br><br>
+                        <strong style="color: #dc2626;">⚠️ OVERFITTING WARNING:</strong><br>
+                        These parameters are optimized for historical data and may not perform well in live trading.
+                        Always validate on out-of-sample data and use conservative position sizing.
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('optimizerResults').innerHTML = html;
+            
+            log(`Best result: Score ${top20[0].score.toFixed(1)} | Profit: ${top20[0].metrics.netProfitPct.toFixed(1)}%`);
+        }
+        
+        function applyOptimizedParams(params) {
+            const confirmed = confirm(
+                `Apply these parameters?\n\n` +
+                `SAR_START: ${params.SAR_START.toFixed(3)}\n` +
+                `SAR_INC: ${params.SAR_INC.toFixed(3)}\n` +
+                `SAR_MAX: ${params.SAR_MAX.toFixed(3)}\n` +
+                `STOP_LOSS: ${(params.STOP_LOSS*100).toFixed(2)}%\n` +
+                `VOLUME_MULT: ${params.VOLUME_MULT.toFixed(2)}\n` +
+                `ADX_THRESHOLD: ${params.ADX_THRESHOLD.toFixed(0)}\n\n` +
+                `Note: To use permanently, update the code manually.`
+            );
+            
+            if (confirmed) {
+                log('Parameters shown in dialog');
+                log(`SAR: ${params.SAR_START.toFixed(3)}/${params.SAR_INC.toFixed(3)}/${params.SAR_MAX.toFixed(3)}`);
+                log(`SL: ${(params.STOP_LOSS*100).toFixed(2)}% | Vol: ${params.VOLUME_MULT.toFixed(2)} | ADX: ${params.ADX_THRESHOLD.toFixed(0)}`);
+                
+                alert('Copy these values and update the code constants to use them permanently.');
+            }
+        }
+        
+        window.addEventListener('resize', () => {
+            if (mainChart) {
+                mainChart.applyOptions({
+                    width: document.getElementById('mainChart').clientWidth,
+                    height: document.getElementById('mainChart').clientHeight
+                });
+            }
+            if (rsiChart) {
+                rsiChart.applyOptions({
+                    width: document.getElementById('rsiChart').clientWidth,
+                    height: document.getElementById('rsiChart').clientHeight
+                });
+            }
+        });
+    </script>
+</body>
+</html>

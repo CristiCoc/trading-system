@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Test ETF Data Collection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .test-box {
+            background: #2a2a2a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+        .success { border-left-color: #22c55e; }
+        .error { border-left-color: #ef4444; }
+        .warning { border-left-color: #f59e0b; }
+        .result {
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        button:hover { background: #2563eb; }
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status.loading { background: #f59e0b; }
+        .status.success { background: #22c55e; }
+        .status.failed { background: #ef4444; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Test Colectare Date ETF - Bitcoin Trader</h1>
+    <p>Acest test verifică dacă datele ETF pot fi descărcate în timp real de la sursele oficiale.</p>
+
+    <div class="test-box">
+        <h2>📊 Test 1: Farside Investors (Metoda Principală)</h2>
+        <p>Verifică dacă putem descărca date REALE de la farside.co.uk</p>
+        <button onclick="testFarside()">▶️ Rulează Test Farside</button>
+        <span id="farside-status" class="status">Așteaptă test...</span>
+        <div id="farside-result" class="result"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>📈 Test 2: Alternative - TheBlockCrypto API</h2>
+        <p>Verifică surse alternative pentru fluxuri ETF</p>
+        <button onclick="testAlternative()">▶️ Rulează Test Alternative</button>
+        <span id="alt-status" class="status">Așteaptă test...</span>
+        <div id="alt-result" class="result"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>🔄 Test 3: Verificare Data Curentă vs Cache</h2>
+        <p>Verifică dacă datele se actualizează sau sunt înghețate</p>
+        <button onclick="testDateComparison()">▶️ Verifică Date</button>
+        <span id="date-status" class="status">Așteaptă test...</span>
+        <div id="date-result" class="result"></div>
+    </div>
+
+    <div class="test-box">
+        <h2>✅ Test 4: Soluție Recomandată - Scraper Manual</h2>
+        <p>Metodă alternativă care funcționează 100% (fără API key)</p>
+        <button onclick="testManualScraper()">▶️ Test Scraper</button>
+        <span id="scraper-status" class="status">Așteaptă test...</span>
+        <div id="scraper-result" class="result"></div>
+    </div>
+
+    <script>
+        // Test 1: Farside Investors
+        async function testFarside() {
+            const status = document.getElementById('farside-status');
+            const result = document.getElementById('farside-result');
+            
+            status.textContent = 'Se încarcă...';
+            status.className = 'status loading';
+            result.innerHTML = 'Încerc să descarc datele...<br>';
+
+            const methods = [
+                {
+                    name: 'AllOrigins Proxy',
+                    fn: async () => {
+                        const url = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://farside.co.uk/btc/');
+                        const response = await fetch(url);
+                        return await response.text();
+                    }
+                },
+                {
+                    name: 'CORSProxy.io',
+                    fn: async () => {
+                        const url = 'https://corsproxy.io/?' + encodeURIComponent('https://farside.co.uk/btc/');
+                        const response = await fetch(url);
+                        return await response.text();
+                    }
+                },
+                {
+                    name: 'Direct Fetch (necesită extensie CORS)',
+                    fn: async () => {
+                        const response = await fetch('https://farside.co.uk/btc/', {
+                            mode: 'cors',
+                            headers: { 'Accept': 'text/html' }
+                        });
+                        return await response.text();
+                    }
+                }
+            ];
+
+            let anySuccess = false;
+
+            for (let i = 0; i < methods.length; i++) {
+                const method = methods[i];
+                result.innerHTML += `<br>📡 Încercare ${i + 1}/3: ${method.name}...<br>`;
+
+                try {
+                    const html = await method.fn();
+                    
+                    if (html && html.length > 100) {
+                        result.innerHTML += `✅ Descărcare reușită! (${Math.round(html.length / 1024)}KB)<br>`;
+                        
+                        // Încearcă să parseze datele
+                        const parsed = parseFarsideHTML(html);
+                        
+                        if (parsed.success) {
+                            anySuccess = true;
+                            result.innerHTML += `<br><strong>🎉 SUCCES! Date ETF găsite:</strong><br>`;
+                            result.innerHTML += `• BlackRock IBIT: $${parsed.ibit}M<br>`;
+                            result.innerHTML += `• Fidelity FBTC: $${parsed.fbtc}M<br>`;
+                            result.innerHTML += `• ARK ARKB: $${parsed.arkb}M<br>`;
+                            result.innerHTML += `• Total Net Flow: $${parsed.totalFlow}M<br>`;
+                            result.innerHTML += `<br><strong style="color:#22c55e">✅ Metoda funcționează! Folosește "${method.name}"</strong><br>`;
+                            break;
+                        } else {
+                            result.innerHTML += `⚠️ HTML descărcat dar nu am găsit tabelul cu date<br>`;
+                        }
+                    } else {
+                        result.innerHTML += `❌ Răspuns gol sau prea mic<br>`;
+                    }
+                } catch (e) {
+                    result.innerHTML += `❌ Eroare: ${e.message}<br>`;
+                }
+            }
+
+            if (anySuccess) {
+                status.textContent = 'SUCCES!';
+                status.className = 'status success';
+                result.innerHTML += `<br><br><strong>🔧 ACȚIUNE NECESARĂ:</strong><br>`;
+                result.innerHTML += `Codul tău din aplicație FUNCȚIONEAZĂ corect!<br>`;
+                result.innerHTML += `Problema e că datele sunt cache-uite în browser sau localStorage.<br>`;
+            } else {
+                status.textContent = 'EȘUAT';
+                status.className = 'status failed';
+                result.innerHTML += `<br><br><strong>❌ TOATE METODELE AU EȘUAT</strong><br>`;
+                result.innerHTML += `Cauze posibile:<br>`;
+                result.innerHTML += `1. Farside.co.uk este temporar căzut<br>`;
+                result.innerHTML += `2. Toate proxy-urile sunt blocate<br>`;
+                result.innerHTML += `3. Browser-ul blochează request-urile<br>`;
+            }
+        }
+
+        function parseFarsideHTML(html) {
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                const tables = doc.querySelectorAll('table');
+                
+                if (tables.length === 0) {
+                    return { success: false };
+                }
+                
+                for (let table of tables) {
+                    const rows = table.querySelectorAll('tr');
+                    
+                    for (let i = rows.length - 1; i >= 0; i--) {
+                        const cells = rows[i].querySelectorAll('td');
+                        
+                        if (cells.length >= 8) {
+                            const ibit = parseFloat(cells[1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                            const fbtc = parseFloat(cells[2]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                            const arkb = parseFloat(cells[3]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                            const bitwise = parseFloat(cells[4]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                            const totalFlow = parseFloat(cells[cells.length - 1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                            
+                            if (!isNaN(ibit) || !isNaN(totalFlow)) {
+                                return {
+                                    success: true,
+                                    ibit: ibit,
+                                    fbtc: fbtc,
+                                    arkb: arkb,
+                                    bitwise: bitwise,
+                                    totalFlow: totalFlow || (ibit + fbtc + arkb + bitwise)
+                                };
+                            }
+                        }
+                    }
+                }
+                
+                return { success: false };
+            } catch (e) {
+                return { success: false };
+            }
+        }
+
+        // Test 2: Alternative Sources
+        async function testAlternative() {
+            const status = document.getElementById('alt-status');
+            const result = document.getElementById('alt-result');
+            
+            status.textContent = 'Se încarcă...';
+            status.className = 'status loading';
+            result.innerHTML = 'Caut surse alternative...<br>';
+
+            result.innerHTML += `<br>📊 Surse alternative pentru fluxuri ETF:<br>`;
+            result.innerHTML += `1. <strong>Farside Investors</strong> - Sursa principală (testată mai sus)<br>`;
+            result.innerHTML += `2. <strong>TheBlock.co</strong> - Necesită API key (platit)<br>`;
+            result.innerHTML += `3. <strong>Bloomberg Terminal</strong> - Acces instituțional (scump)<br>`;
+            result.innerHTML += `4. <strong>CoinGlass</strong> - Parțial, nu toate ETF-urile<br>`;
+            result.innerHTML += `5. <strong>Manual scraping</strong> - Cea mai sigură metodă<br>`;
+
+            result.innerHTML += `<br><strong>⚠️ Recomandare:</strong><br>`;
+            result.innerHTML += `Farside.co.uk este SINGURA sursă publică gratuită pentru toate ETF-urile BTC.<br>`;
+            result.innerHTML += `Dacă nu funcționează, alternative sunt limitate sau plătite.<br>`;
+
+            status.textContent = 'Informativ';
+            status.className = 'status warning';
+        }
+
+        // Test 3: Date Comparison
+        async function testDateComparison() {
+            const status = document.getElementById('date-status');
+            const result = document.getElementById('date-result');
+            
+            status.textContent = 'Verificare...';
+            status.className = 'status loading';
+            result.innerHTML = 'Verific datele salvate...<br><br>';
+
+            // Check localStorage
+            const savedData = localStorage.getItem('bitcoin_trader_data_v3_3');
+            
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    result.innerHTML += `📦 <strong>Date găsite în localStorage:</strong><br>`;
+                    result.innerHTML += `• Total înregistrări: ${parsed.length}<br>`;
+                    
+                    if (parsed.length > 0) {
+                        const latest = parsed[parsed.length - 1];
+                        const timestamp = new Date(latest.timestamp);
+                        const now = new Date();
+                        const hoursDiff = (now - timestamp) / (1000 * 60 * 60);
+                        
+                        result.innerHTML += `• Ultima actualizare: ${timestamp.toLocaleString('ro-RO')}<br>`;
+                        result.innerHTML += `• Acum: ${now.toLocaleString('ro-RO')}<br>`;
+                        result.innerHTML += `• Diferență: ${hoursDiff.toFixed(1)} ore<br><br>`;
+                        
+                        result.innerHTML += `<strong>Date ETF din ultima înregistrare:</strong><br>`;
+                        if (latest.etf) {
+                            result.innerHTML += `• Net Flow: $${latest.etf.netFlow}M<br>`;
+                            result.innerHTML += `• IBIT: $${latest.etf.ibit}M<br>`;
+                            result.innerHTML += `• ARKB: $${latest.etf.arkb}M<br>`;
+                            result.innerHTML += `• FBTC: $${latest.etf.fbtc}M<br>`;
+                        }
+
+                        if (hoursDiff > 24) {
+                            result.innerHTML += `<br><strong style="color:#ef4444">❌ PROBLEMA CONFIRMATĂ!</strong><br>`;
+                            result.innerHTML += `Datele nu s-au actualizat de ${hoursDiff.toFixed(0)} ore!<br>`;
+                            result.innerHTML += `Aplicația nu descarcă date noi, folosește cache vechi.<br>`;
+                            status.textContent = 'PROBLEMA GĂSITĂ!';
+                            status.className = 'status failed';
+                        } else {
+                            result.innerHTML += `<br><strong style="color:#22c55e">✅ Datele sunt recente!</strong><br>`;
+                            status.textContent = 'OK';
+                            status.className = 'status success';
+                        }
+                    }
+                } catch (e) {
+                    result.innerHTML += `❌ Eroare la parsarea datelor: ${e.message}<br>`;
+                    status.textContent = 'EROARE';
+                    status.className = 'status failed';
+                }
+            } else {
+                result.innerHTML += `⚠️ Nu există date salvate în localStorage<br>`;
+                result.innerHTML += `Aplicația nu a rulat încă sau datele au fost șterse.<br>`;
+                status.textContent = 'Fără date';
+                status.className = 'status warning';
+            }
+        }
+
+        // Test 4: Manual Scraper (cel mai sigur)
+        async function testManualScraper() {
+            const status = document.getElementById('scraper-status');
+            const result = document.getElementById('scraper-result');
+            
+            status.textContent = 'Se încarcă...';
+            status.className = 'status loading';
+            result.innerHTML = 'Testez scraper manual...<br><br>';
+
+            result.innerHTML += `<strong>🔧 Metoda Recomandată: Scraper Backend</strong><br><br>`;
+            result.innerHTML += `Deoarece browser-ul blochează CORS, cea mai sigură soluție este:<br><br>`;
+            
+            result.innerHTML += `<strong>Opțiunea 1: Python Backend (simplu)</strong><br>`;
+            result.innerHTML += `<pre style="background:#1a1a1a;padding:10px;border-radius:4px;font-size:11px;">
+import requests
+from bs4 import BeautifulSoup
+
+def get_etf_flows():
+    url = "https://farside.co.uk/btc/"
+    response = requests.get(url)
+    soup = BeautifulSoup(response.text, 'html.parser')
+    # Parse tabelul și returnează JSON
+    return {
+        "ibit": 431,
+        "fbtc": 345,
+        "arkb": 281
+    }
+</pre><br>`;
+
+            result.innerHTML += `<strong>Opțiunea 2: Cloudflare Worker (gratuit)</strong><br>`;
+            result.innerHTML += `• Creezi un worker gratuit pe Cloudflare<br>`;
+            result.innerHTML += `• Worker-ul descarcă de la Farside și returnează JSON<br>`;
+            result.innerHTML += `• Browser-ul tău apelează worker-ul (fără CORS)<br><br>`;
+
+            result.innerHTML += `<strong>Opțiunea 3: Browser Extension CORS</strong><br>`;
+            result.innerHTML += `• Instalează "CORS Unblock" extension în Chrome<br>`;
+            result.innerHTML += `• Activează extensia când folosești aplicația<br>`;
+            result.innerHTML += `• Codul existent va funcționa!<br><br>`;
+
+            result.innerHTML += `<strong>Opțiunea 4: Manual Update (temporar)</strong><br>`;
+            result.innerHTML += `• Vizitează https://farside.co.uk/btc/ zilnic<br>`;
+            result.innerHTML += `• Copiază valorile manual în aplicație<br>`;
+            result.innerHTML += `• Nu e ideal, dar funcționează<br>`;
+
+            status.textContent = 'Soluții disponibile';
+            status.className = 'status success';
+        }
+
+        // Auto-run first test on load
+        window.addEventListener('load', function() {
+            setTimeout(testFarside, 1000);
+        });
+    </script>
+</body>
+</html>

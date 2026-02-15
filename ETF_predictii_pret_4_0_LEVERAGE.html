@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analiză Istorică ETF v4.0 - LEVERAGE ANALYSIS</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b, #1e3a8a);
+    color: #fff;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    margin-bottom: 30px;
+    border: 2px solid rgba(139, 92, 246, 0.5);
+}
+
+.header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.header p {
+    font-size: 16px;
+    color: #9ca3af;
+}
+
+.version-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-left: 10px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.05); }
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    padding: 15px 25px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: #fff;
+    text-align: center;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.btn-secondary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.btn-info { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.btn-leverage { background: linear-gradient(135deg, #ec4899, #d946ef); }
+
+.card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-box {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid #3b82f6;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.alert {
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.2);
+    border-left: 4px solid #22c55e;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.2);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 4px solid #f59e0b;
+}
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.2);
+    border-left: 4px solid #ef4444;
+}
+
+.alert-leverage {
+    background: rgba(139, 92, 246, 0.2);
+    border-left: 4px solid #8b5cf6;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.badge-success { background: #22c55e; color: #000; }
+.badge-warning { background: #f59e0b; color: #000; }
+.badge-danger { background: #ef4444; color: #fff; }
+.badge-info { background: #3b82f6; color: #fff; }
+.badge-leverage { background: #ec4899; color: #fff; }
+
+.leverage-panel {
+    background: rgba(139, 92, 246, 0.15);
+    border: 2px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.leverage-slider {
+    width: 100%;
+    margin: 20px 0;
+}
+
+.leverage-slider input[type="range"] {
+    width: 100%;
+    height: 8px;
+    background: rgba(139, 92, 246, 0.3);
+    outline: none;
+    border-radius: 4px;
+}
+
+.leverage-slider input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    cursor: pointer;
+    border-radius: 50%;
+    border: 3px solid #fff;
+}
+
+.leverage-comparison {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.leverage-scenario {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 20px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: all 0.3s;
+}
+
+.leverage-scenario:hover {
+    border-color: #8b5cf6;
+    transform: translateY(-2px);
+}
+
+.leverage-scenario.active {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.1);
+}
+
+.import-panel {
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid #ef4444;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    margin-top: 15px;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #dc2626);
+    border-radius: 15px;
+    transition: width 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.table-container {
+    overflow-x: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+table th {
+    background: rgba(59, 130, 246, 0.3);
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border-left: 3px solid #3b82f6;
+}
+
+.timeline-item:before {
+    content: '';
+    position: absolute;
+    left: -36px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #3b82f6;
+    border: 3px solid #0f172a;
+}
+
+.log-container {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    padding: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #22c55e;
+}
+
+.log-entry {
+    margin-bottom: 5px;
+    padding: 5px;
+    border-left: 2px solid #22c55e;
+    padding-left: 10px;
+}
+
+.log-error {
+    border-left-color: #ef4444;
+    color: #ef4444;
+}
+
+.log-warning {
+    border-left-color: #f59e0b;
+    color: #f59e0b;
+}
+
+.log-success {
+    border-left-color: #22c55e;
+    color: #22c55e;
+}
+
+.log-leverage {
+    border-left-color: #8b5cf6;
+    color: #ec4899;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 1024px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.correlation-meter {
+    position: relative;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 30px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+.correlation-fill {
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    transition: all 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 15px;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.correlation-markers {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    pointer-events: none;
+}
+
+.correlation-marker {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+.risk-gauge {
+    position: relative;
+    height: 120px;
+    margin: 20px 0;
+}
+
+.risk-gauge-bg {
+    position: absolute;
+    width: 100%;
+    height: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444);
+    border-radius: 10px;
+}
+
+.risk-needle {
+    position: absolute;
+    width: 4px;
+    height: 60px;
+    background: #fff;
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: 2px;
+    transition: left 0.5s ease;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+.risk-labels {
+    position: absolute;
+    width: 100%;
+    top: 80px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #9ca3af;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>📊 Analiză Istorică ETF v4.0 <span class="version-badge">⚡ LEVERAGE ANALYSIS</span></h1>
+        <p>Analiză avansată cu LEVERAGE - Amplifică impactul fluxurilor ETF asupra predicțiilor de preț!</p>
+    </div>
+
+    <!-- Leverage Control Panel -->
+    <div class="leverage-panel">
+        <h3 style="margin-bottom:15px">⚡ CONTROL LEVERAGE</h3>
+        <div class="alert alert-leverage" style="margin-bottom:15px">
+            <strong>⚡ Ce este LEVERAGE?</strong><br>
+            Leverage-ul amplifică efectul fluxurilor ETF asupra prețului Bitcoin. Cu leverage 3x, un flux de $100M are impact ca și cum ar fi $300M!<br>
+            <strong>ATENȚIE:</strong> Leverage mai mare = predicții mai volatile și risc mai mare!
+        </div>
+        
+        <div style="background:rgba(0,0,0,0.3);padding:20px;border-radius:8px;margin-bottom:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">
+                <label style="font-size:16px;font-weight:bold">Factor Leverage:</label>
+                <div style="display:flex;gap:10px;align-items:center">
+                    <span id="leverageValue" style="font-size:32px;font-weight:bold;color:#ec4899">1.0x</span>
+                    <span class="badge badge-leverage" id="leverageBadge">NORMAL</span>
+                </div>
+            </div>
+            
+            <div class="leverage-slider">
+                <input type="range" id="leverageSlider" min="1" max="10" step="0.5" value="1">
+                <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:#9ca3af">
+                    <span>1x (No Leverage)</span>
+                    <span>2x</span>
+                    <span>3x</span>
+                    <span>5x</span>
+                    <span>10x (Extreme)</span>
+                </div>
+            </div>
+            
+            <div id="leverageWarning" style="display:none;margin-top:15px" class="alert alert-danger">
+                <strong>⚠️ WARNING HIGH LEVERAGE!</strong><br>
+                <span id="leverageWarningText"></span>
+            </div>
+        </div>
+
+        <!-- Quick Leverage Scenarios -->
+        <h4 style="margin-bottom:15px">🎯 Scenarii Rapide:</h4>
+        <div class="leverage-comparison">
+            <div class="leverage-scenario active" onclick="setLeverage(1)" id="scenario1x">
+                <div style="text-align:center">
+                    <div style="font-size:24px;font-weight:bold;color:#22c55e">1x</div>
+                    <div style="font-size:12px;color:#9ca3af;margin-top:5px">NO LEVERAGE</div>
+                    <div style="font-size:11px;color:#9ca3af;margin-top:5px">Predicții standard</div>
+                </div>
+            </div>
+            <div class="leverage-scenario" onclick="setLeverage(2)" id="scenario2x">
+                <div style="text-align:center">
+                    <div style="font-size:24px;font-weight:bold;color:#3b82f6">2x</div>
+                    <div style="font-size:12px;color:#9ca3af;margin-top:5px">MODERATE</div>
+                    <div style="font-size:11px;color:#9ca3af;margin-top:5px">Dublu impact</div>
+                </div>
+            </div>
+            <div class="leverage-scenario" onclick="setLeverage(3)" id="scenario3x">
+                <div style="text-align:center">
+                    <div style="font-size:24px;font-weight:bold;color:#f59e0b">3x</div>
+                    <div style="font-size:12px;color:#9ca3af;margin-top:5px">AGGRESSIVE</div>
+                    <div style="font-size:11px;color:#9ca3af;margin-top:5px">Triplu impact</div>
+                </div>
+            </div>
+            <div class="leverage-scenario" onclick="setLeverage(5)" id="scenario5x">
+                <div style="text-align:center">
+                    <div style="font-size:24px;font-weight:bold;color:#ef4444">5x</div>
+                    <div style="font-size:12px;color:#9ca3af;margin-top:5px">EXTREME</div>
+                    <div style="font-size:11px;color:#9ca3af;margin-top:5px">Foarte volatil!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Assessment -->
+    <div class="card" id="riskCard" style="display:none">
+        <h2>⚠️ Evaluare Risc cu Leverage</h2>
+        
+        <div class="alert alert-warning">
+            <strong>📊 Analiza Riscului:</strong><br>
+            Cu leverage <span id="currentLeverageText">1.0x</span>, riscul tău este evaluat ca: <span id="riskLevel" style="font-weight:bold"></span>
+        </div>
+
+        <div class="risk-gauge">
+            <div class="risk-gauge-bg"></div>
+            <div class="risk-needle" id="riskNeedle" style="left:10%"></div>
+            <div class="risk-labels">
+                <span>LOW RISK</span>
+                <span>MODERATE</span>
+                <span>HIGH RISK</span>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box" style="border-left-color:#8b5cf6">
+                <div class="stat-label">Volatilitate Amplificată</div>
+                <div class="stat-value" id="amplifiedVolatility">0%</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#ef4444">
+                <div class="stat-label">Potential Loss Maxim</div>
+                <div class="stat-value" id="maxLoss">0%</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#22c55e">
+                <div class="stat-label">Potential Profit Maxim</div>
+                <div class="stat-value" id="maxProfit">0%</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#f59e0b">
+                <div class="stat-label">Risk/Reward Ratio</div>
+                <div class="stat-value" id="riskReward">1:1</div>
+            </div>
+        </div>
+
+        <div id="riskRecommendations"></div>
+    </div>
+
+    <!-- Historical Import Panel -->
+    <div class="import-panel">
+        <h3 style="margin-bottom:15px">🔥 IMPORT DATE ISTORICE 2024</h3>
+        <div class="alert alert-info" style="margin-bottom:15px">
+            <strong>ℹ️ Import Date Reale:</strong><br>
+            Descarcă TOATE datele Farside.co.uk din 2024 pentru analiză completă cu leverage!
+        </div>
+        
+        <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:15px">
+            <button class="btn btn-danger" id="importHistoricalBtn" style="flex:1">
+                🔥 IMPORT DATE 2024 (Farside)
+            </button>
+            <button class="btn btn-warning" id="generateMock2024Btn" style="flex:1">
+                🎲 GENEREAZĂ Mock 2024
+            </button>
+        </div>
+
+        <div id="importProgress" style="display:none">
+            <div style="font-size:14px;margin-bottom:10px">
+                <strong id="importStatus">📡 Se descarcă date...</strong>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="importProgressBar">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn btn-leverage" onclick="runLeverageAnalysis()">⚡ Analiză LEVERAGE</button>
+        <button class="btn btn-secondary" onclick="runCorrelationAnalysis()">📈 Analiză Corelație</button>
+        <button class="btn btn-warning" onclick="runPatternMatching()">🔍 Pattern-uri cu Leverage</button>
+        <button class="btn btn-info" onclick="exportHistoricalData()">💾 Export JSON</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑️ Șterge Tot</button>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="card">
+        <h2>📊 Statistici Date</h2>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Total Înregistrări</div>
+                <div class="stat-value" id="totalRecords">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Date Reale Farside</div>
+                <div class="stat-value" id="realDataCount" style="color:#22c55e">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Leverage Activ</div>
+                <div class="stat-value" id="activeLeverage" style="color:#ec4899">1.0x</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Perioadă Timp</div>
+                <div class="stat-value" id="timespan">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leverage Analysis Results -->
+    <div class="card" id="leverageAnalysisCard" style="display:none">
+        <h2>⚡ Rezultate Analiză LEVERAGE</h2>
+        
+        <div class="alert alert-leverage">
+            <strong>⚡ Predicții cu Leverage <span id="leverageAnalysisValue">1.0x</span>:</strong><br>
+            <div id="leverageAnalysisSummary" style="margin-top:10px"></div>
+        </div>
+
+        <h3 style="margin:20px 0 10px 0">📊 Comparație Scenarii Leverage</h3>
+        <div class="table-container">
+            <table id="leverageComparisonTable">
+                <thead>
+                    <tr>
+                        <th>Leverage</th>
+                        <th>Predicție 1 Zi</th>
+                        <th>Predicție 3 Zile</th>
+                        <th>Predicție 7 Zile</th>
+                        <th>Risc</th>
+                        <th>Recomandare</th>
+                    </tr>
+                </thead>
+                <tbody id="leverageComparisonBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div id="leveragePredictionDetails" style="margin-top:20px"></div>
+    </div>
+
+    <!-- Pattern Matching cu Leverage -->
+    <div class="card" id="patternCard" style="display:none">
+        <h2>🔍 Căutare Pattern-uri cu Leverage</h2>
+        
+        <div class="alert alert-info">
+            <strong>🔍 Pattern Matching + LEVERAGE:</strong><br>
+            Găsește situații istorice similare și aplică leverage pentru predicții amplificate!
+        </div>
+
+        <div style="background:rgba(139,92,246,0.2);padding:20px;border-radius:8px;margin-bottom:20px">
+            <h3 style="margin-bottom:15px">🎯 Scenariu Test</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px">
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux Net ETF ($M)</label>
+                    <input type="number" id="testETFFlow" value="450" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux IBIT ($M)</label>
+                    <input type="number" id="testIBITFlow" value="280" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+            </div>
+            <button class="btn btn-warning" onclick="runPatternMatching()" style="margin-top:15px;width:100%">
+                🔍 Găsește Pattern-uri cu Leverage <span id="patternLeverage">1.0x</span>
+            </button>
+        </div>
+
+        <div id="patternPrediction" style="display:none"></div>
+        <div id="patternMatches"></div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card">
+        <h2>📅 Cronologie (Ultimele 30 Zile)</h2>
+        <div class="timeline" id="timelineContainer">
+            <p style="color:#9ca3af">Importă date pentru cronologie...</p>
+        </div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="card">
+        <h2>📝 Jurnal Sistem</h2>
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-leverage">[SISTEM] ⚡ Analiză ETF v4.0 - LEVERAGE ANALYSIS activat!</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// ==================== GLOBAL VARIABLES ======================================
+// ============================================================================
+
+var historicalData = [];
+var currentLeverage = 1.0;
+const ONE_DAY_MS = 86400000;
+
+// ============================================================================
+// ==================== LEVERAGE SYSTEM =======================================
+// ============================================================================
+
+function initializeLeverageSystem() {
+    const slider = document.getElementById('leverageSlider');
+    
+    slider.addEventListener('input', function() {
+        const leverage = parseFloat(this.value);
+        updateLeverage(leverage);
+    });
+    
+    updateLeverage(1.0);
+    log('⚡ Sistem leverage inițializat', 'leverage');
+}
+
+function updateLeverage(leverage) {
+    currentLeverage = leverage;
+    
+    document.getElementById('leverageValue').textContent = leverage.toFixed(1) + 'x';
+    document.getElementById('activeLeverage').textContent = leverage.toFixed(1) + 'x';
+    document.getElementById('leverageSlider').value = leverage;
+    
+    // Update badge
+    const badge = document.getElementById('leverageBadge');
+    if (leverage <= 1.5) {
+        badge.textContent = 'NORMAL';
+        badge.className = 'badge badge-success';
+    } else if (leverage <= 3) {
+        badge.textContent = 'MODERATE';
+        badge.className = 'badge badge-info';
+    } else if (leverage <= 5) {
+        badge.textContent = 'AGGRESSIVE';
+        badge.className = 'badge badge-warning';
+    } else {
+        badge.textContent = 'EXTREME!';
+        badge.className = 'badge badge-danger';
+    }
+    
+    // Update warning
+    const warning = document.getElementById('leverageWarning');
+    const warningText = document.getElementById('leverageWarningText');
+    
+    if (leverage > 5) {
+        warning.style.display = 'block';
+        warningText.textContent = `Leverage ${leverage.toFixed(1)}x este EXTREM DE RISCANT! Volatilitatea predicțiilor va fi amplificată cu ${leverage.toFixed(1)}x. Folosește doar dacă înțelegi riscurile!`;
+    } else if (leverage > 3) {
+        warning.style.display = 'block';
+        warning.className = 'alert alert-warning';
+        warningText.textContent = `Leverage ${leverage.toFixed(1)}x este agresiv. Predicțiile vor fi mai volatile.`;
+    } else {
+        warning.style.display = 'none';
+    }
+    
+    // Update all active scenarios
+    updateScenarioVisuals();
+    
+    // Update risk assessment if visible
+    if (document.getElementById('riskCard').style.display !== 'none') {
+        updateRiskAssessment();
+    }
+    
+    log(`⚡ Leverage actualizat la ${leverage.toFixed(1)}x`, 'leverage');
+}
+
+function setLeverage(leverage) {
+    updateLeverage(leverage);
+    
+    // Update scenario visuals
+    updateScenarioVisuals();
+}
+
+function updateScenarioVisuals() {
+    ['1x', '2x', '3x', '5x'].forEach(scenario => {
+        const elem = document.getElementById('scenario' + scenario);
+        if (elem) {
+            const scenarioValue = parseFloat(scenario);
+            if (Math.abs(scenarioValue - currentLeverage) < 0.1) {
+                elem.classList.add('active');
+            } else {
+                elem.classList.remove('active');
+            }
+        }
+    });
+}
+
+function applyLeverageToFlow(flow) {
+    return flow * currentLeverage;
+}
+
+function applyLeverageToPrediction(prediction) {
+    return prediction * currentLeverage;
+}
+
+// ============================================================================
+// ==================== RISK ASSESSMENT =======================================
+// ============================================================================
+
+function updateRiskAssessment() {
+    document.getElementById('riskCard').style.display = 'block';
+    document.getElementById('currentLeverageText').textContent = currentLeverage.toFixed(1) + 'x';
+    
+    // Calculate risk metrics
+    const baseVolatility = 2.5; // 2.5% base volatility
+    const amplifiedVol = baseVolatility * currentLeverage;
+    
+    const maxLoss = amplifiedVol * 3; // 3 sigma event
+    const maxProfit = amplifiedVol * 3;
+    
+    document.getElementById('amplifiedVolatility').textContent = amplifiedVol.toFixed(1) + '%';
+    document.getElementById('maxLoss').textContent = '-' + maxLoss.toFixed(1) + '%';
+    document.getElementById('maxProfit').textContent = '+' + maxProfit.toFixed(1) + '%';
+    document.getElementById('riskReward').textContent = '1:' + (maxProfit / maxLoss).toFixed(2);
+    
+    // Risk level
+    let riskLevel, riskColor, needlePosition;
+    
+    if (currentLeverage <= 1.5) {
+        riskLevel = 'SCĂZUT';
+        riskColor = '#22c55e';
+        needlePosition = 15;
+    } else if (currentLeverage <= 3) {
+        riskLevel = 'MODERAT';
+        riskColor = '#f59e0b';
+        needlePosition = 50;
+    } else {
+        riskLevel = 'RIDICAT';
+        riskColor = '#ef4444';
+        needlePosition = 85;
+    }
+    
+    document.getElementById('riskLevel').textContent = riskLevel;
+    document.getElementById('riskLevel').style.color = riskColor;
+    document.getElementById('riskNeedle').style.left = needlePosition + '%';
+    
+    // Recommendations
+    let recommendations = '<div class="alert alert-warning"><strong>💡 Recomandări:</strong><br>';
+    
+    if (currentLeverage <= 1.5) {
+        recommendations += '✅ Risc scăzut - ideal pentru începători<br>';
+        recommendations += '✅ Predicții stabile și conservatoare<br>';
+        recommendations += '📊 Potrivit pentru investiții pe termen lung';
+    } else if (currentLeverage <= 3) {
+        recommendations += '⚠️ Risc moderat - necesită experiență<br>';
+        recommendations += '📊 Volatilitate crescută în predicții<br>';
+        recommendations += '💡 Monitorează pozițiile frecvent';
+    } else if (currentLeverage <= 5) {
+        recommendations += '⚠️ Risc ridicat - doar pentru experți!<br>';
+        recommendations += '🔥 Volatilitate foarte mare<br>';
+        recommendations += '⚡ Stop-loss obligatoriu<br>';
+        recommendations += '💰 Nu investi mai mult de 10% din portofoliu';
+    } else {
+        recommendations += '🚨 RISC EXTREM - Pericol mare de pierderi!<br>';
+        recommendations += '⛔ Volatilitate extremă<br>';
+        recommendations += '💀 Poți pierde totul foarte rapid<br>';
+        recommendations += '🚫 NU este recomandat decât pentru trading pe termen foarte scurt<br>';
+        recommendations += '⚠️ Folosește DOAR capital pe care îți permiți să-l pierzi';
+    }
+    
+    recommendations += '</div>';
+    document.getElementById('riskRecommendations').innerHTML = recommendations;
+    
+    log(`⚠️ Risc evaluat: ${riskLevel} pentru leverage ${currentLeverage.toFixed(1)}x`, 'warning');
+}
+
+// ============================================================================
+// ==================== LEVERAGE ANALYSIS =====================================
+// ============================================================================
+
+function runLeverageAnalysis() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date pentru analiză!');
+        return;
+    }
+    
+    log('⚡ START analiză LEVERAGE...', 'leverage');
+    
+    updateRiskAssessment();
+    
+    // Analyze multiple leverage scenarios
+    const scenarios = [1, 2, 3, 5, 10];
+    const results = [];
+    
+    scenarios.forEach(lev => {
+        const prediction = calculateLeveragePrediction(lev);
+        results.push({
+            leverage: lev,
+            prediction1d: prediction.pred1d,
+            prediction3d: prediction.pred3d,
+            prediction7d: prediction.pred7d,
+            risk: getRiskLevel(lev),
+            recommendation: getRecommendation(lev, prediction)
+        });
+    });
+    
+    displayLeverageAnalysis(results);
+    
+    log('✅ Analiză LEVERAGE completă pentru ' + scenarios.length + ' scenarii', 'success');
+}
+
+function calculateLeveragePrediction(leverage) {
+    // Calculate based on historical correlation
+    let sum1d = 0, sum3d = 0, sum7d = 0, count = 0;
+    
+    for (let i = 0; i < historicalData.length - 7; i++) {
+        const current = historicalData[i];
+        const leveragedFlow = current.etf.netFlow * leverage;
+        
+        // Calculate impact (simplified model)
+        const impact1d = leveragedFlow * 0.003; // $1M leveraged = 0.003% impact
+        const impact3d = leveragedFlow * 0.005;
+        const impact7d = leveragedFlow * 0.007;
+        
+        if (historicalData[i+1]) {
+            sum1d += impact1d;
+            count++;
+        }
+        if (historicalData[i+3]) sum3d += impact3d;
+        if (historicalData[i+7]) sum7d += impact7d;
+    }
+    
+    return {
+        pred1d: count > 0 ? (sum1d / count).toFixed(2) : '0.00',
+        pred3d: count > 0 ? (sum3d / count).toFixed(2) : '0.00',
+        pred7d: count > 0 ? (sum7d / count).toFixed(2) : '0.00'
+    };
+}
+
+function getRiskLevel(leverage) {
+    if (leverage <= 1.5) return 'SCĂZUT';
+    if (leverage <= 3) return 'MODERAT';
+    if (leverage <= 5) return 'RIDICAT';
+    return 'EXTREM';
+}
+
+function getRecommendation(leverage, prediction) {
+    const pred3d = parseFloat(prediction.pred3d);
+    
+    if (leverage === 1) {
+        return 'Sigur și stabil';
+    } else if (leverage <= 2) {
+        return pred3d > 1 ? 'Bun pentru swing trading' : 'Moderat, monitorizează';
+    } else if (leverage <= 3) {
+        return pred3d > 2 ? 'Agresiv dar profitabil' : 'Risc crescut!';
+    } else if (leverage <= 5) {
+        return 'DOAR pentru experți!';
+    } else {
+        return '⚠️ PERICOL EXTREM!';
+    }
+}
+
+function displayLeverageAnalysis(results) {
+    document.getElementById('leverageAnalysisCard').style.display = 'block';
+    document.getElementById('leverageAnalysisValue').textContent = currentLeverage.toFixed(1) + 'x';
+    
+    // Summary for current leverage
+    const currentResult = results.find(r => Math.abs(r.leverage - currentLeverage) < 0.5) || results[0];
+    
+    let summary = `
+        <strong>Predicție 1 zi:</strong> ${currentResult.prediction1d}%<br>
+        <strong>Predicție 3 zile:</strong> ${currentResult.prediction3d}%<br>
+        <strong>Predicție 7 zile:</strong> ${currentResult.prediction7d}%<br>
+        <strong>Nivel risc:</strong> ${currentResult.risk}
+    `;
+    
+    document.getElementById('leverageAnalysisSummary').innerHTML = summary;
+    
+    // Comparison table
+    const tbody = document.getElementById('leverageComparisonBody');
+    tbody.innerHTML = '';
+    
+    results.forEach(result => {
+        const row = tbody.insertRow();
+        const isActive = Math.abs(result.leverage - currentLeverage) < 0.5;
+        
+        if (isActive) {
+            row.style.background = 'rgba(236, 72, 153, 0.1)';
+            row.style.border = '2px solid #ec4899';
+        }
+        
+        const pred1dColor = parseFloat(result.prediction1d) > 0 ? '#22c55e' : '#ef4444';
+        const pred3dColor = parseFloat(result.prediction3d) > 0 ? '#22c55e' : '#ef4444';
+        const pred7dColor = parseFloat(result.prediction7d) > 0 ? '#22c55e' : '#ef4444';
+        
+        row.innerHTML = `
+            <td><strong>${result.leverage}x</strong> ${isActive ? '<span class="badge badge-leverage">ACTIV</span>' : ''}</td>
+            <td style="color:${pred1dColor}">${result.prediction1d}%</td>
+            <td style="color:${pred3dColor}">${result.prediction3d}%</td>
+            <td style="color:${pred7dColor}">${result.prediction7d}%</td>
+            <td><span class="badge ${result.risk === 'SCĂZUT' ? 'badge-success' : result.risk === 'MODERAT' ? 'badge-warning' : 'badge-danger'}">${result.risk}</span></td>
+            <td style="font-size:12px">${result.recommendation}</td>
+        `;
+    });
+    
+    document.getElementById('leverageAnalysisCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================================
+// ==================== DATA MANAGEMENT =======================================
+// ============================================================================
+
+function loadHistoricalData() {
+    try {
+        const saved = localStorage.getItem('etf_historical_data_v40');
+        if (saved) {
+            historicalData = JSON.parse(saved);
+            log('✅ Încărcat ' + historicalData.length + ' înregistrări', 'success');
+            updateStatsDisplay();
+            updateTimeline();
+        }
+    } catch (e) {
+        log('❌ Eroare încărcare: ' + e.message, 'error');
+    }
+}
+
+function saveHistoricalData() {
+    try {
+        localStorage.setItem('etf_historical_data_v40', JSON.stringify(historicalData));
+        log('💾 Salvat ' + historicalData.length + ' înregistrări', 'success');
+    } catch (e) {
+        log('❌ Eroare salvare: ' + e.message, 'error');
+    }
+}
+
+// ============================================================================
+// ==================== MOCK DATA GENERATION ==================================
+// ============================================================================
+
+async function generateMock2024() {
+    log('🎲 Generare date mock 2024...', 'info');
+    
+    const btn = document.getElementById('generateMock2024Btn');
+    const progressDiv = document.getElementById('importProgress');
+    
+    btn.disabled = true;
+    progressDiv.style.display = 'block';
+    
+    const startDate = new Date('2024-01-01').getTime();
+    const endDate = Date.now();
+    const days = Math.floor((endDate - startDate) / ONE_DAY_MS);
+    
+    const mockData = [];
+    let basePrice = 42000;
+    
+    for (let i = 0; i < days; i++) {
+        updateImportProgress(Math.floor((i / days) * 100), `Generare zi ${i+1}/${days}`);
+        
+        const etfFlow = generateRealisticETFFlow();
+        const leveragedFlow = applyLeverageToFlow(etfFlow);
+        const impact = leveragedFlow * 0.003;
+        const noise = (Math.random() - 0.5) * 2;
+        const change = impact * 0.7 + noise * 0.3;
+        
+        basePrice = basePrice * (1 + change / 100);
+        
+        mockData.push({
+            timestamp: startDate + (i * ONE_DAY_MS),
+            date: new Date(startDate + (i * ONE_DAY_MS)).toISOString(),
+            etf: {
+                netFlow: etfFlow,
+                ibit: etfFlow * 0.44,
+                fbtc: etfFlow * 0.18,
+                arkb: etfFlow * 0.24,
+                bitwise: etfFlow * 0.14,
+                institutionalScore: etfFlow > 300 ? 8 : etfFlow < -200 ? 3 : 5
+            },
+            price: basePrice,
+            market: {
+                change24h: change,
+                volume24h: 30e9 + Math.random() * 10e9,
+                volRatio: 1
+            },
+            dataSource: 'mock',
+            dataType: 'daily'
+        });
+        
+        if (i % 50 === 0) await new Promise(r => setTimeout(r, 10));
+    }
+    
+    historicalData = mockData;
+    saveHistoricalData();
+    
+    updateImportProgress(100, '✅ Generat ' + days + ' zile!');
+    
+    log('🎉 SUCCESS! Generat ' + days + ' zile mock', 'success');
+    
+    updateStatsDisplay();
+    updateTimeline();
+    
+    btn.disabled = false;
+    setTimeout(() => progressDiv.style.display = 'none', 3000);
+}
+
+function generateRealisticETFFlow() {
+    const rand = Math.random();
+    if (rand < 0.4) return 300 + Math.random() * 300;
+    if (rand < 0.7) return 100 + Math.random() * 200;
+    if (rand < 0.9) return -100 + Math.random() * 200;
+    return -600 + Math.random() * 400;
+}
+
+function updateImportProgress(percent, status) {
+    document.getElementById('importProgressBar').style.width = percent + '%';
+    document.getElementById('importProgressBar').textContent = percent + '%';
+    document.getElementById('importStatus').textContent = status;
+}
+
+// ============================================================================
+// ==================== PATTERN MATCHING WITH LEVERAGE ========================
+// ============================================================================
+
+function runPatternMatching() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date!');
+        return;
+    }
+    
+    log('🔍 Căutare pattern-uri cu leverage ' + currentLeverage.toFixed(1) + 'x...', 'leverage');
+    
+    const testFlow = parseFloat(document.getElementById('testETFFlow').value);
+    const testIBIT = parseFloat(document.getElementById('testIBITFlow').value);
+    
+    document.getElementById('patternLeverage').textContent = currentLeverage.toFixed(1) + 'x';
+    
+    // Apply leverage to test values
+    const leveragedTestFlow = applyLeverageToFlow(testFlow);
+    const leveragedTestIBIT = applyLeverageToFlow(testIBIT);
+    
+    const tolerance = 0.2;
+    const matches = [];
+    
+    for (let i = 0; i < historicalData.length - 7; i++) {
+        const curr = historicalData[i];
+        const leveragedFlow = applyLeverageToFlow(curr.etf.netFlow);
+        const leveragedIBIT = applyLeverageToFlow(curr.etf.ibit);
+        
+        const flowDiff = Math.abs(leveragedFlow - leveragedTestFlow) / Math.max(Math.abs(leveragedTestFlow), 1);
+        const ibitDiff = Math.abs(leveragedIBIT - leveragedTestIBIT) / Math.max(Math.abs(leveragedTestIBIT), 1);
+        
+        if (flowDiff <= tolerance && ibitDiff <= tolerance) {
+            const match = {
+                timestamp: curr.timestamp,
+                etfFlow: curr.etf.netFlow,
+                leveragedFlow: leveragedFlow,
+                ibitFlow: curr.etf.ibit,
+                price: curr.price,
+                similarity: flowDiff < 0.1 && ibitDiff < 0.1 ? 'HIGH' : 'MEDIUM'
+            };
+            
+            // Calculate leveraged predictions
+            if (historicalData[i+1]) {
+                const change1d = ((historicalData[i+1].price - curr.price) / curr.price) * 100;
+                match.change1d = applyLeverageToPrediction(change1d).toFixed(2);
+            }
+            if (historicalData[i+3]) {
+                const change3d = ((historicalData[i+3].price - curr.price) / curr.price) * 100;
+                match.change3d = applyLeverageToPrediction(change3d).toFixed(2);
+            }
+            if (historicalData[i+7]) {
+                const change7d = ((historicalData[i+7].price - curr.price) / curr.price) * 100;
+                match.change7d = applyLeverageToPrediction(change7d).toFixed(2);
+            }
+            
+            if (match.change1d && match.change3d && match.change7d) {
+                matches.push(match);
+            }
+        }
+    }
+    
+    let avgOutcomes = { avg1d: '0%', avg3d: '0%', avg7d: '0%' };
+    
+    if (matches.length > 0) {
+        avgOutcomes.avg1d = (matches.reduce((s, m) => s + parseFloat(m.change1d), 0) / matches.length).toFixed(2) + '%';
+        avgOutcomes.avg3d = (matches.reduce((s, m) => s + parseFloat(m.change3d), 0) / matches.length).toFixed(2) + '%';
+        avgOutcomes.avg7d = (matches.reduce((s, m) => s + parseFloat(m.change7d), 0) / matches.length).toFixed(2) + '%';
+    }
+    
+    const avg3d = parseFloat(avgOutcomes.avg3d);
+    let prediction = matches.length < 3 ? 'Date insuficiente' :
+                     avg3d > 2 ? `Creștere AMPLIFICATĂ de ${avgOutcomes.avg3d} în 3 zile (leverage ${currentLeverage.toFixed(1)}x)` :
+                     avg3d < -2 ? `Scădere AMPLIFICATĂ de ${avgOutcomes.avg3d} în 3 zile (leverage ${currentLeverage.toFixed(1)}x)` :
+                     'Mișcare moderată cu leverage ' + currentLeverage.toFixed(1) + 'x';
+    
+    displayPatternResults({
+        success: true,
+        matchCount: matches.length,
+        matches: matches.slice(0, 10),
+        averageOutcomes: avgOutcomes,
+        prediction: prediction,
+        leverage: currentLeverage
+    }, testFlow, testIBIT);
+    
+    log('✅ Găsite ' + matches.length + ' pattern-uri cu leverage ' + currentLeverage.toFixed(1) + 'x', 'success');
+}
+
+function displayPatternResults(result, testFlow, testIBIT) {
+    document.getElementById('patternCard').style.display = 'block';
+    
+    const predDiv = document.getElementById('patternPrediction');
+    predDiv.style.display = 'block';
+    
+    const predClass = result.prediction.includes('Creștere') ? 'alert-success' :
+                      result.prediction.includes('Scădere') ? 'alert-warning' : 'alert-info';
+    
+    let html = '<div class="alert ' + predClass + '">';
+    html += '<strong>🔮 PREDICȚIE cu LEVERAGE ' + result.leverage.toFixed(1) + 'x:</strong><br>' + result.prediction + '<br><br>';
+    html += '<strong>⚠️ ATENȚIE:</strong> Predicțiile sunt AMPLIFICATE cu leverage ' + result.leverage.toFixed(1) + 'x!<br><br>';
+    html += '<strong>Test:</strong> ETF=$' + testFlow + 'M → Leveraged=$' + applyLeverageToFlow(testFlow).toFixed(0) + 'M<br>';
+    html += '<strong>IBIT:</strong> $' + testIBIT + 'M → Leveraged=$' + applyLeverageToFlow(testIBIT).toFixed(0) + 'M<br>';
+    html += '<strong>Pattern-uri găsite:</strong> ' + result.matchCount + '<br><br>';
+    html += '<strong>Medii AMPLIFICATE:</strong><br>';
+    html += '1zi=' + result.averageOutcomes.avg1d + ', 3zi=' + result.averageOutcomes.avg3d + ', 7zi=' + result.averageOutcomes.avg7d;
+    html += '</div>';
+    
+    predDiv.innerHTML = html;
+    
+    const matchesDiv = document.getElementById('patternMatches');
+    
+    if (result.matches.length > 0) {
+        let matchHtml = '<h3 style="margin:20px 0 10px 0">📊 Top 10 Pattern-uri Similare (cu Leverage ' + result.leverage.toFixed(1) + 'x)</h3>';
+        
+        result.matches.forEach((match, idx) => {
+            const color = match.similarity === 'HIGH' ? '#22c55e' : '#3b82f6';
+            
+            matchHtml += '<div style="background:rgba(0,0,0,0.3);padding:15px;margin-bottom:10px;border-left:4px solid ' + color + ';border-radius:8px">';
+            matchHtml += '<div style="display:flex;justify-content:space-between;margin-bottom:10px">';
+            matchHtml += '<strong>' + (idx+1) + '. ' + new Date(match.timestamp).toLocaleDateString('ro-RO', {weekday: 'short', day: '2-digit', month: 'short'}) + '</strong>';
+            matchHtml += '<span class="badge ' + (match.similarity === 'HIGH' ? 'badge-success' : 'badge-info') + '">' + match.similarity + '</span>';
+            matchHtml += '</div>';
+            matchHtml += '<div style="font-size:13px;color:#9ca3af;line-height:1.8">';
+            matchHtml += '<strong>Original:</strong> ETF=$' + match.etfFlow.toFixed(0) + 'M, IBIT=$' + match.ibitFlow.toFixed(0) + 'M<br>';
+            matchHtml += '<strong>Cu Leverage ' + result.leverage.toFixed(1) + 'x:</strong> ETF=$' + match.leveragedFlow.toFixed(0) + 'M<br>';
+            matchHtml += '<strong>Rezultate AMPLIFICATE:</strong> ';
+            matchHtml += '1zi=<span style="color:' + (parseFloat(match.change1d)>0?'#22c55e':'#ef4444') + ';font-weight:bold">' + match.change1d + '%</span> | ';
+            matchHtml += '3zi=<span style="color:' + (parseFloat(match.change3d)>0?'#22c55e':'#ef4444') + ';font-weight:bold">' + match.change3d + '%</span> | ';
+            matchHtml += '7zi=<span style="color:' + (parseFloat(match.change7d)>0?'#22c55e':'#ef4444') + ';font-weight:bold">' + match.change7d + '%</span>';
+            matchHtml += '</div></div>';
+        });
+        
+        matchesDiv.innerHTML = matchHtml;
+    } else {
+        matchesDiv.innerHTML = '<div class="alert alert-warning">Nu s-au găsit pattern-uri similare.</div>';
+    }
+    
+    document.getElementById('patternCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================================
+// ==================== CORRELATION ANALYSIS ==================================
+// ============================================================================
+
+function runCorrelationAnalysis() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date!');
+        return;
+    }
+    
+    log('📈 Analiză corelație cu leverage ' + currentLeverage.toFixed(1) + 'x...', 'info');
+    
+    // Calculate correlation with leverage applied
+    let pairs1d = [], pairs3d = [];
+    
+    for (let i = 0; i < historicalData.length - 7; i++) {
+        const current = historicalData[i];
+        const leveragedFlow = applyLeverageToFlow(current.etf.netFlow);
+        
+        if (historicalData[i+1]) {
+            const change1d = ((historicalData[i+1].price - current.price) / current.price) * 100;
+            pairs1d.push({ flow: leveragedFlow, change: change1d });
+        }
+        
+        if (historicalData[i+3]) {
+            const change3d = ((historicalData[i+3].price - current.price) / current.price) * 100;
+            pairs3d.push({ flow: leveragedFlow, change: change3d });
+        }
+    }
+    
+    const corr1d = calculatePearsonCorrelation(pairs1d);
+    const corr3d = calculatePearsonCorrelation(pairs3d);
+    
+    log(`✅ Corelații calculate: 1zi=${corr1d.toFixed(2)}, 3zi=${corr3d.toFixed(2)}`, 'success');
+    
+    alert(`📊 Corelație cu Leverage ${currentLeverage.toFixed(1)}x:\n\n` +
+          `1 Zi: ${corr1d.toFixed(2)} (${getCorrelationStrength(corr1d)})\n` +
+          `3 Zile: ${corr3d.toFixed(2)} (${getCorrelationStrength(corr3d)})\n\n` +
+          `Leverage amplifică efectul fluxurilor ETF cu ${currentLeverage.toFixed(1)}x!`);
+}
+
+function calculatePearsonCorrelation(pairs) {
+    if (pairs.length < 2) return 0;
+    
+    const n = pairs.length;
+    const sumX = pairs.reduce((s, p) => s + p.flow, 0);
+    const sumY = pairs.reduce((s, p) => s + p.change, 0);
+    const sumXY = pairs.reduce((s, p) => s + (p.flow * p.change), 0);
+    const sumX2 = pairs.reduce((s, p) => s + (p.flow * p.flow), 0);
+    const sumY2 = pairs.reduce((s, p) => s + (p.change * p.change), 0);
+    
+    const num = (n * sumXY) - (sumX * sumY);
+    const denom = Math.sqrt(((n * sumX2) - (sumX * sumX)) * ((n * sumY2) - (sumY * sumY)));
+    
+    return denom === 0 ? 0 : num / denom;
+}
+
+function getCorrelationStrength(corr) {
+    const abs = Math.abs(corr);
+    if (abs >= 0.7) return 'FOARTE PUTERNIC';
+    if (abs >= 0.5) return 'PUTERNIC';
+    if (abs >= 0.3) return 'MODERAT';
+    return 'SLAB';
+}
+
+// ============================================================================
+// ==================== UI UPDATES ============================================
+// ============================================================================
+
+function updateStatsDisplay() {
+    document.getElementById('totalRecords').textContent = historicalData.length;
+    
+    const realCount = historicalData.filter(d => d.dataSource === 'farside').length;
+    document.getElementById('realDataCount').textContent = realCount;
+    
+    if (historicalData.length > 0) {
+        const first = new Date(historicalData[0].timestamp);
+        const last = new Date(historicalData[historicalData.length - 1].timestamp);
+        const days = Math.floor((last - first) / ONE_DAY_MS);
+        document.getElementById('timespan').textContent = days + ' zile';
+    }
+}
+
+function updateTimeline() {
+    const container = document.getElementById('timelineContainer');
+    
+    if (historicalData.length === 0) {
+        container.innerHTML = '<p style="color:#9ca3af">Nu sunt date. Importă sau generează date mock.</p>';
+        return;
+    }
+    
+    const recentData = historicalData.slice(-30).reverse();
+    let html = '';
+    
+    recentData.forEach(record => {
+        const flowColor = record.etf.netFlow > 0 ? '#22c55e' : '#ef4444';
+        const leveragedFlow = applyLeverageToFlow(record.etf.netFlow);
+        
+        html += '<div class="timeline-item" style="border-left-color:' + flowColor + '">';
+        html += '<div style="display:flex;justify-content:space-between;margin-bottom:8px">';
+        html += '<strong>' + new Date(record.timestamp).toLocaleDateString('ro-RO', {weekday: 'short', day: '2-digit', month: 'short'}) + '</strong>';
+        html += '<span class="badge badge-leverage">L' + currentLeverage.toFixed(1) + 'x</span>';
+        html += '</div>';
+        html += '<div style="font-size:13px;line-height:1.6">';
+        html += '<strong>Original:</strong> $' + record.etf.netFlow.toFixed(0) + 'M<br>';
+        html += '<strong>Cu Leverage ' + currentLeverage.toFixed(1) + 'x:</strong> <span style="color:' + flowColor + ';font-weight:bold">$' + leveragedFlow.toFixed(0) + 'M</span><br>';
+        html += '<strong>Preț:</strong> $' + record.price.toFixed(0);
+        html += '</div></div>';
+    });
+    
+    container.innerHTML = html;
+}
+
+// ============================================================================
+// ==================== UTILITY FUNCTIONS =====================================
+// ============================================================================
+
+function exportHistoricalData() {
+    if (historicalData.length === 0) {
+        alert('⚠️ Nu există date!');
+        return;
+    }
+    
+    const exportData = {
+        version: '4.0',
+        leverage: currentLeverage,
+        exportDate: new Date().toISOString(),
+        records: historicalData
+    };
+    
+    const json = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'etf_leverage_data_' + new Date().toISOString().split('T')[0] + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    log('💾 Export complet: ' + historicalData.length + ' înregistrări cu leverage ' + currentLeverage.toFixed(1) + 'x', 'success');
+}
+
+function clearAllData() {
+    if (!confirm('⚠️ Ștergi toate datele?')) return;
+    
+    historicalData = [];
+    localStorage.removeItem('etf_historical_data_v40');
+    
+    document.getElementById('riskCard').style.display = 'none';
+    document.getElementById('leverageAnalysisCard').style.display = 'none';
+    document.getElementById('patternCard').style.display = 'none';
+    
+    updateStatsDisplay();
+    updateTimeline();
+    
+    log('🗑️ Date șterse', 'warning');
+}
+
+function log(msg, type) {
+    const container = document.getElementById('logContainer');
+    const entry = document.createElement('div');
+    
+    entry.className = 'log-entry' + 
+        (type === 'error' ? ' log-error' : 
+         type === 'warning' ? ' log-warning' : 
+         type === 'success' ? ' log-success' :
+         type === 'leverage' ? ' log-leverage' : '');
+    
+    entry.textContent = '[' + new Date().toLocaleTimeString('ro-RO') + '] ' + msg;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+}
+
+// ============================================================================
+// ==================== EVENT LISTENERS =======================================
+// ============================================================================
+
+document.getElementById('importHistoricalBtn').addEventListener('click', function() {
+    alert('🚧 Funcția de import Farside va fi implementată în versiunea production.\nFolosește "GENEREAZĂ Mock 2024" pentru date de test.');
+});
+
+document.getElementById('generateMock2024Btn').addEventListener('click', generateMock2024);
+
+// ============================================================================
+// ==================== INITIALIZATION ========================================
+// ============================================================================
+
+window.addEventListener('load', function() {
+    log('🚀 Sistem ETF v4.0 LEVERAGE inițializat!', 'leverage');
+    log('⚡ Leverage activ: 1.0x (Normal)', 'leverage');
+    
+    initializeLeverageSystem();
+    loadHistoricalData();
+    
+    log('✅ Gata! Ajustează leverage-ul și generează date pentru analiză.', 'success');
+});
+
+console.log('✅ ETF Historical Analysis v4.0 - LEVERAGE ANALYSIS loaded!');
+</script>
+
+</body>
+</html>

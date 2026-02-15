@@ -1,0 +1,214 @@
+# 🚀 PORNIRE SISTEM - INSTRUCȚIUNI COMPLETE
+
+## ✅ SERVERUL PORNEȘTE CORECT!
+
+### Pasul 1: Pornește serverul
+
+```bash
+cd /mnt/project
+node server-faza2.js
+```
+
+Serverul va rula pe: **http://localhost:8080**
+
+---
+
+## 📊 DASHBOARD REPARAT
+
+Am reparat problemele de encoding! Dashboard-ul are acum emoji-uri corecte.
+
+### Pasul 2: Deschide Dashboard-ul
+
+**Opțiunea 1: Fișier din proiect**
+```bash
+# Linux/Mac
+xdg-open /mnt/project/monitor-faza2.html
+
+# Windows
+start /mnt/project/monitor-faza2.html
+```
+
+**Opțiunea 2: Fișier reparat din outputs**
+- Descarcă: `dashboard-reparat.html` din outputs
+- Deschide în browser (Chrome/Firefox/Edge)
+
+---
+
+## 🔧 COMENZI UTILE
+
+### Testează serverul:
+```bash
+# Status general
+curl http://localhost:8080/status
+
+# Analiză completă (toate datele)
+curl http://localhost:8080/full-analysis
+
+# Doar macro analysis
+curl http://localhost:8080/macro/analysis
+
+# Doar ETF data
+curl http://localhost:8080/etf-all
+
+# LAG detection
+curl http://localhost:8080/lag-detection
+```
+
+### Importă date istorice (opțional):
+```bash
+curl http://localhost:8080/patterns/import
+```
+
+Aceasta va importa ~50 pattern-uri istorice pentru ML.
+
+---
+
+## 📱 DASHBOARD FEATURES
+
+### Ce vei vedea:
+
+1. **Status Bar** (sus)
+   - 🟢 Server Status
+   - 💰 BTC Price (real-time)
+   - 📊 Macro Bias
+   - ⚡ LAG Status
+   - 🎯 Decision
+
+2. **Macro Analysis**
+   - Score 0-100 cu gauge vizual
+   - Bias: BULLISH / NEUTRAL / BEARISH
+   - Confidence level
+   - Active signals
+
+3. **ETF Data**
+   - IBIT, FBTC, ARKB, BITB
+   - Price, Change, Volume
+   - 🔥 indicator pentru volume mari (>200%)
+
+4. **Decision Box**
+   - LONG / SHORT / WAIT
+   - Reasoning complet
+   - Waiting conditions
+
+5. **Short Detection**
+   - Enabled/Disabled status
+   - Conditions pentru SHORT
+
+### Auto-refresh:
+Dashboard-ul se reîmprospătează automat la fiecare **12 secunde**.
+
+---
+
+## ⚙️ CONFIGURARE (dacă e nevoie)
+
+### Schimbă portul (dacă 8080 e ocupat):
+Editează `server-faza2.js`, linia 18:
+```javascript
+const PORT = 8080; // Schimbă cu alt port, ex: 3000
+```
+
+### Schimbă intervalul de refresh:
+În `monitor-faza2.html`, la sfârșit:
+```javascript
+setInterval(fetchData, 12000); // 12000 = 12 secunde
+```
+
+---
+
+## 🐛 PROBLEME CUNOSCUTE
+
+### Emoji-urile apar corupte în terminal
+**Cauză:** Terminal-ul nu suportă UTF-8 complet
+
+**Soluție:** Ignoră! Emoji-urile sunt CORECTE în:
+- ✅ Dashboard HTML (browser)
+- ✅ API responses (JSON)
+- ❌ Terminal output (doar vizual, nu afectează funcționalitatea)
+
+### Browser nu se conectează
+**Verifică:**
+1. Serverul rulează? `ps aux | grep node`
+2. Portul e corect? Check linia 18 din server-faza2.js
+3. Firewall? Permite conexiuni pe localhost:8080
+
+---
+
+## 📊 EXEMPLE DE FOLOSIRE
+
+### Monitorizare zilnică (recomandat):
+1. **20:00-02:00 UTC (22:00-04:00 România)** - Fereastra LAG optimă
+2. Pornește serverul: `node server-faza2.js`
+3. Deschide dashboard-ul
+4. Monitorizează:
+   - Macro score (aștepți >40 pentru LONG, <20 pentru SHORT)
+   - LAG status (aștepți INSIDE_WINDOW)
+   - Volume ETF (căutezi anomalii >200%)
+   - Decision (urmărești LONG/SHORT signals)
+
+### Check rapid:
+```bash
+# Pornește server în background
+cd /mnt/project && node server-faza2.js &
+
+# Verifică status
+curl -s http://localhost:8080/full-analysis | jq '.hybridDecision.action'
+
+# Oprește server
+pkill -f "node server-faza2.js"
+```
+
+---
+
+## 🎯 CE FACE SISTEMUL
+
+### Analizează 3 niveluri:
+
+1. **MACRO (Strategic)**
+   - Hidden accumulation detector
+   - Score 0-100 bazat pe 8 indicatori
+   - Bias: BULLISH (>40) / NEUTRAL (20-40) / BEARISH (<20)
+
+2. **MICRO (Tactical)**
+   - LAG window detection (20:00-02:00 UTC)
+   - ETF lead vs BTC price lag
+   - Confidence >80% pentru entry
+
+3. **SHORT Detection**
+   - Doar în condiții BEARISH (<20)
+   - ETF outflows + price divergence
+   - Adjusted pentru Bitcoin asymmetry
+
+### Decizie finală:
+- **LONG:** Macro BULLISH + LAG detected + Confidence >80%
+- **SHORT:** Macro BEARISH + Outflow + Divergence + Confidence >80%
+- **WAIT:** Toate celelalte cazuri (protecție capital!)
+
+---
+
+## ✅ STATUS ACTUAL
+
+Conform ultimei verificări:
+- **Macro Score:** 30/100 (NEUTRAL)
+- **Bias:** NEUTRAL
+- **LAG:** OUTSIDE_WINDOW
+- **Decision:** WAIT ✅
+
+**De ce WAIT?**
+- Volume mari (ARKB 426%, BITB 385%)
+- Preț scade -3.11%
+- Pattern: DISTRIBUȚIE (nu acumulare)
+- Sistemul te protejează de capcană! 🛡️
+
+---
+
+## 📞 SUPPORT
+
+Pentru probleme sau întrebări despre:
+- Logica sistemului → vezi `verificare-logica-sistem.md`
+- Architecture → vezi `HYBRID-SYSTEM-README.md`
+- Short detection → vezi `SHORT-DETECTION-README.md`
+- Integration → vezi `HYBRID-INTEGRATION-README.md`
+
+---
+
+**SISTEM 100% FUNCȚIONAL! EMOJI-URI REPARATE! READY TO USE! 🚀**

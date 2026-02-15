@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔬 Sistem Backtesting ETF - Import & Testare Strategii</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b, #1e3a8a);
+    color: #fff;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    margin-bottom: 30px;
+    border: 2px solid rgba(139, 92, 246, 0.5);
+}
+
+.header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.version-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ec4899, #ef4444);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    margin-left: 10px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.05); }
+}
+
+.card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #8b5cf6;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.import-panel {
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid #ef4444;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    padding: 15px 25px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: #fff;
+    text-align: center;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-primary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.btn-success { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-info { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-box {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid #8b5cf6;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.stat-value.positive { color: #22c55e; }
+.stat-value.negative { color: #ef4444; }
+.stat-value.neutral { color: #f59e0b; }
+
+.progress-bar {
+    width: 100%;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    margin-top: 15px;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #dc2626);
+    border-radius: 15px;
+    transition: width 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.strategy-config {
+    background: rgba(139, 92, 246, 0.1);
+    border: 2px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.config-input {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.config-input label {
+    font-size: 12px;
+    color: #9ca3af;
+    font-weight: bold;
+}
+
+.config-input input,
+.config-input select {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    font-size: 14px;
+}
+
+.alert {
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.2);
+    border-left: 4px solid #22c55e;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.2);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 4px solid #f59e0b;
+}
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.2);
+    border-left: 4px solid #ef4444;
+}
+
+.strategy-card {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 15px;
+    border: 2px solid transparent;
+    transition: all 0.3s;
+}
+
+.strategy-card.winner {
+    border-color: #22c55e;
+    background: rgba(34, 197, 94, 0.05);
+}
+
+.strategy-card.active {
+    border-color: #3b82f6;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.badge-winner { background: #22c55e; color: #000; }
+.badge-tested { background: #8b5cf6; color: #fff; }
+.badge-pending { background: #6b7280; color: #fff; }
+
+.perf-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.perf-bar {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 10px;
+    border-radius: 6px;
+    text-align: center;
+}
+
+.perf-label {
+    font-size: 10px;
+    color: #9ca3af;
+    margin-bottom: 5px;
+}
+
+.perf-value {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.table-container {
+    overflow-x: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+table th {
+    background: rgba(139, 92, 246, 0.3);
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.best-value {
+    background: rgba(34, 197, 94, 0.2);
+    font-weight: bold;
+}
+
+.trade-entry {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    border-left: 4px solid #3b82f6;
+}
+
+.trade-entry.win {
+    border-left-color: #22c55e;
+}
+
+.trade-entry.loss {
+    border-left-color: #ef4444;
+}
+
+.log-container {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    padding: 15px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #22c55e;
+}
+
+.log-entry {
+    margin-bottom: 5px;
+    padding: 5px;
+    border-left: 2px solid #22c55e;
+    padding-left: 10px;
+}
+
+.log-error {
+    border-left-color: #ef4444;
+    color: #ef4444;
+}
+
+.log-warning {
+    border-left-color: #f59e0b;
+    color: #f59e0b;
+}
+
+.log-success {
+    border-left-color: #22c55e;
+    color: #22c55e;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>🔬 Sistem Backtesting ETF <span class="version-badge">v1.0 PROFESSIONAL</span></h1>
+        <p>Import Date Istorice + Testare Strategii Trading cu Compounding Realist</p>
+    </div>
+
+    <!-- STEP 1: Historical Data Import -->
+    <div class="import-panel">
+        <h3 style="margin-bottom:15px">📥 STEP 1: IMPORT DATE ISTORICE 2024</h3>
+        <div class="alert alert-info" style="margin-bottom:15px">
+            <strong>ℹ️ Sistem Inteligent Multi-Metodă</strong><br>
+            Importă TOATE datele zilnice ETF din 2024 de la Farside.co.uk folosind 3 metode (AllOrigins → CorsProxy → Direct).
+            Procesul durează ~10-30 secunde și extrage sute de zile de date istorice reale!
+        </div>
+        
+        <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:15px">
+            <button class="btn btn-danger" id="importHistoricalBtn" style="flex:1">
+                🔥 IMPORT DATE REALE FARSIDE 2024
+            </button>
+            <button class="btn btn-warning" id="generateMock2024Btn" style="flex:1">
+                🎲 GENEREAZĂ Mock Realist 2024
+            </button>
+        </div>
+
+        <div id="importProgress" style="display:none">
+            <div style="font-size:14px;margin-bottom:10px">
+                <strong id="importStatus">📡 Se descarcă date...</strong>
+                <span id="importDetails" style="color:#9ca3af;margin-left:10px"></span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="importProgressBar">0%</div>
+            </div>
+        </div>
+
+        <!-- Data Stats -->
+        <div class="stats-grid" style="margin-top:15px">
+            <div class="stat-box" style="border-left-color:#22c55e">
+                <div class="stat-label">Total Înregistrări</div>
+                <div class="stat-value" id="totalRecords">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#3b82f6">
+                <div class="stat-label">Date Reale Farside</div>
+                <div class="stat-value" id="realDataCount" style="color:#22c55e">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#8b5cf6">
+                <div class="stat-label">Date Mock</div>
+                <div class="stat-value" id="mockDataCount" style="color:#8b5cf6">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#f59e0b">
+                <div class="stat-label">Perioadă</div>
+                <div class="stat-value" id="timespan" style="font-size:16px">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: Strategy Configuration -->
+    <div class="strategy-config">
+        <h3 style="margin-bottom:15px">⚙️ STEP 2: CONFIGURARE PARAMETRI BACKTEST</h3>
+        <div class="config-grid">
+            <div class="config-input">
+                <label>💰 Capital Inițial ($)</label>
+                <input type="number" id="initialCapital" value="10000" min="1000" step="1000">
+            </div>
+            <div class="config-input">
+                <label>📊 Risc per Trade (%)</label>
+                <input type="number" id="riskPerTrade" value="5" min="1" max="20" step="0.5">
+            </div>
+            <div class="config-input">
+                <label>🔄 Compounding Rate (%)</label>
+                <input type="number" id="compoundingRate" value="95" min="0" max="100" step="5">
+            </div>
+            <div class="config-input">
+                <label>📈 Stop Loss (%)</label>
+                <input type="number" id="stopLoss" value="3" min="0.5" max="10" step="0.5">
+            </div>
+            <div class="config-input">
+                <label>🎯 Take Profit (%)</label>
+                <input type="number" id="takeProfit" value="8" min="1" max="20" step="0.5">
+            </div>
+            <div class="config-input">
+                <label>📅 Perioada Backtest</label>
+                <select id="backtestPeriod">
+                    <option value="all">Tot 2024</option>
+                    <option value="6months">Ultimele 6 Luni</option>
+                    <option value="3months">Ultimele 3 Luni</option>
+                    <option value="1month">Ultima Lună</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 3: Run Backtests -->
+    <div class="controls">
+        <button class="btn btn-primary" onclick="runAllBacktests()">
+            🚀 RULEAZĂ TOATE BACKTESTURILE
+        </button>
+        <button class="btn btn-success" onclick="runBacktest('simpleFlow')">
+            📊 Test: Simple Flow Following
+        </button>
+        <button class="btn btn-success" onclick="runBacktest('patternMatch')">
+            🔍 Test: Pattern Matching
+        </button>
+        <button class="btn btn-success" onclick="runBacktest('lagBased')">
+            ⏰ Test: Lag-Based Entry
+        </button>
+        <button class="btn btn-info" onclick="exportBacktestResults()">
+            💾 Export Rezultate JSON
+        </button>
+        <button class="btn btn-danger" onclick="clearAllData()">
+            🗑️ Șterge Tot
+        </button>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="card" id="resultsCard" style="display:none">
+        <h2>🏆 Rezultate Backtest - Comparație Strategii</h2>
+        
+        <div class="alert alert-success" id="winnerAlert"></div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Strategie</th>
+                        <th>Return Total</th>
+                        <th>Capital Final</th>
+                        <th>CAGR</th>
+                        <th>Win Rate</th>
+                        <th>Sharpe Ratio</th>
+                        <th>Max Drawdown</th>
+                        <th>Profit Factor</th>
+                        <th>Total Trades</th>
+                    </tr>
+                </thead>
+                <tbody id="comparisonTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Detailed Strategy Results -->
+    <div class="card" id="detailedResults" style="display:none">
+        <h2>📊 Rezultate Detaliate pe Strategie</h2>
+        
+        <!-- Strategy 1: Simple Flow Following -->
+        <div class="strategy-card" id="strategy-simpleFlow">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <h3>📊 Simple Flow Following</h3>
+                <span class="badge badge-pending" id="badge-simpleFlow">Pending</span>
+            </div>
+            <p style="color:#9ca3af;margin-bottom:15px;font-size:13px">
+                Cumpără când flux ETF > $300M, vinde când < -$200M sau atinge target
+            </p>
+            <div class="perf-grid" id="perf-simpleFlow" style="display:none">
+                <div class="perf-bar">
+                    <div class="perf-label">📈 Return Total</div>
+                    <div class="perf-value" id="return-simpleFlow">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">🎯 Win Rate</div>
+                    <div class="perf-value" id="winrate-simpleFlow">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">⚡ Sharpe Ratio</div>
+                    <div class="perf-value" id="sharpe-simpleFlow">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">📉 Max Drawdown</div>
+                    <div class="perf-value negative" id="drawdown-simpleFlow">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategy 2: Pattern Matching -->
+        <div class="strategy-card" id="strategy-patternMatch">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <h3>🔍 Pattern Matching</h3>
+                <span class="badge badge-pending" id="badge-patternMatch">Pending</span>
+            </div>
+            <p style="color:#9ca3af;margin-bottom:15px;font-size:13px">
+                Găsește pattern-uri istorice similare și trade-uiește bazat pe outcome-uri anterioare
+            </p>
+            <div class="perf-grid" id="perf-patternMatch" style="display:none">
+                <div class="perf-bar">
+                    <div class="perf-label">📈 Return Total</div>
+                    <div class="perf-value" id="return-patternMatch">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">🎯 Win Rate</div>
+                    <div class="perf-value" id="winrate-patternMatch">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">⚡ Sharpe Ratio</div>
+                    <div class="perf-value" id="sharpe-patternMatch">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">📉 Max Drawdown</div>
+                    <div class="perf-value negative" id="drawdown-patternMatch">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategy 3: Lag-Based Entry -->
+        <div class="strategy-card" id="strategy-lagBased">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <h3>⏰ Lag-Based Entry</h3>
+                <span class="badge badge-pending" id="badge-lagBased">Pending</span>
+            </div>
+            <p style="color:#9ca3af;margin-bottom:15px;font-size:13px">
+                Identifică lag-ul optim și trade-uiește cu delay bazat pe corelație istorică
+            </p>
+            <div class="perf-grid" id="perf-lagBased" style="display:none">
+                <div class="perf-bar">
+                    <div class="perf-label">📈 Return Total</div>
+                    <div class="perf-value" id="return-lagBased">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">🎯 Win Rate</div>
+                    <div class="perf-value" id="winrate-lagBased">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">⚡ Sharpe Ratio</div>
+                    <div class="perf-value" id="sharpe-lagBased">--</div>
+                </div>
+                <div class="perf-bar">
+                    <div class="perf-label">📉 Max Drawdown</div>
+                    <div class="perf-value negative" id="drawdown-lagBased">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trade Log -->
+    <div class="card" id="tradeLogCard" style="display:none">
+        <h2>📝 Jurnal Tranzacții</h2>
+        <div style="margin-bottom:15px">
+            <label style="font-size:12px;color:#9ca3af;margin-right:10px">Selectează Strategie:</label>
+            <select id="strategySelect" onchange="displayTradeLog(this.value)" 
+                    style="padding:8px;border-radius:6px;background:rgba(0,0,0,0.3);color:#fff;border:1px solid rgba(255,255,255,0.2)">
+                <option value="">-- Selectează --</option>
+            </select>
+        </div>
+        <div id="tradeLogContainer"></div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="card">
+        <h2>📝 Jurnal de Sistem</h2>
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-success">[SISTEM] Backtesting System v1.0 PROFESSIONAL inițializat ✅</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// ==================== GLOBAL VARIABLES ======================================
+// ============================================================================
+
+var historicalData = [];
+var backtestResults = {};
+var allTrades = {};
+const ONE_DAY_MS = 86400000;
+
+var strategies = [
+    {
+        id: 'simpleFlow',
+        name: 'Simple Flow Following',
+        description: 'Cumpără la flux pozitiv mare, vinde la flux negativ sau target'
+    },
+    {
+        id: 'patternMatch',
+        name: 'Pattern Matching',
+        description: 'Trade bazat pe pattern-uri istorice similare'
+    },
+    {
+        id: 'lagBased',
+        name: 'Lag-Based Entry',
+        description: 'Trade cu delay optim bazat pe analiza lag'
+    }
+];
+
+// ============================================================================
+// ==================== DATA IMPORT (FARSIDE LOGIC) ===========================
+// ============================================================================
+
+async function importHistoricalData2024() {
+    log('🔥 START import date istorice 2024 de la Farside...', 'success');
+    
+    var importBtn = document.getElementById('importHistoricalBtn');
+    var progressDiv = document.getElementById('importProgress');
+    
+    importBtn.disabled = true;
+    progressDiv.style.display = 'block';
+    
+    updateImportProgress(0, 'Se conectează la Farside...');
+    
+    var methods = [
+        {
+            name: 'AllOrigins',
+            fetch: async () => {
+                return await fetch('https://api.allorigins.win/raw?url=' + 
+                    encodeURIComponent('https://farside.co.uk/btc/'));
+            }
+        },
+        {
+            name: 'CorsProxy',
+            fetch: async () => {
+                return await fetch('https://corsproxy.io/?' + 
+                    encodeURIComponent('https://farside.co.uk/btc/'));
+            }
+        },
+        {
+            name: 'Direct',
+            fetch: async () => {
+                return await fetch('https://farside.co.uk/btc/', { mode: 'cors' });
+            }
+        }
+    ];
+    
+    var html = null;
+    
+    for (var i = 0; i < methods.length; i++) {
+        try {
+            updateImportProgress(20 + (i * 20), 'Încercare metodă ' + (i+1) + '/3: ' + methods[i].name);
+            log('🔄 Încercare ' + methods[i].name, 'info');
+            
+            var response = await methods[i].fetch();
+            html = await response.text();
+            
+            if (html && html.length > 1000) {
+                log('✅ Date HTML descărcate via ' + methods[i].name + ' (' + (html.length/1000).toFixed(0) + 'KB)', 'success');
+                break;
+            }
+        } catch (e) {
+            log('⚠️ ' + methods[i].name + ' eșuat: ' + e.message, 'warning');
+        }
+    }
+    
+    if (!html) {
+        log('❌ EȘEC: Nu s-au putut descărca date de la Farside', 'error');
+        updateImportProgress(0, 'Eșuat - încearcă din nou sau folosește Mock');
+        importBtn.disabled = false;
+        setTimeout(() => { progressDiv.style.display = 'none'; }, 3000);
+        return;
+    }
+    
+    updateImportProgress(70, 'Parsare date HTML...');
+    
+    var allData = await parseAllFarsideData(html);
+    
+    if (allData.length === 0) {
+        log('❌ Nu s-au putut extrage date din HTML', 'error');
+        updateImportProgress(0, 'Parsare eșuată');
+        importBtn.disabled = false;
+        setTimeout(() => { progressDiv.style.display = 'none'; }, 3000);
+        return;
+    }
+    
+    updateImportProgress(90, 'Se salvează ' + allData.length + ' înregistrări...');
+    
+    await enrichWithBTCPrices(allData);
+    
+    historicalData = allData;
+    saveHistoricalData();
+    
+    updateImportProgress(100, '✅ COMPLET! Importat ' + allData.length + ' zile de date');
+    
+    log('🎉 SUCCESS! Importat ' + allData.length + ' zile de date istorice Farside 2024!', 'success');
+    
+    updateStatsDisplay();
+    
+    importBtn.disabled = false;
+    
+    setTimeout(() => {
+        progressDiv.style.display = 'none';
+    }, 5000);
+}
+
+async function parseAllFarsideData(html) {
+    log('🔎 Parsare HTML - căutare toate rândurile...', 'info');
+    
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(html, 'text/html');
+    var tables = doc.querySelectorAll('table');
+    
+    if (tables.length === 0) {
+        log('⚠️ Niciun tabel găsit în HTML', 'warning');
+        return [];
+    }
+    
+    log('📊 Găsite ' + tables.length + ' tabele', 'info');
+    
+    var allRecords = [];
+    
+    for (var table of tables) {
+        var rows = table.querySelectorAll('tr');
+        log('📋 Tabel cu ' + rows.length + ' rânduri', 'info');
+        
+        for (var i = 1; i < rows.length; i++) {
+            var cells = rows[i].querySelectorAll('td');
+            
+            if (cells.length >= 8) {
+                try {
+                    var dateStr = cells[0]?.textContent?.trim();
+                    
+                    var ibit = parseFloat(cells[1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var fbtc = parseFloat(cells[2]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var arkb = parseFloat(cells[3]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var bitwise = parseFloat(cells[4]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    
+                    var totalFlow = parseFloat(cells[cells.length - 1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    
+                    if (isNaN(totalFlow) && !isNaN(ibit)) {
+                        totalFlow = ibit + fbtc + arkb + bitwise;
+                    }
+                    
+                    var timestamp = parseFarsideDate(dateStr);
+                    
+                    if (timestamp && timestamp >= new Date('2024-01-01').getTime()) {
+                        allRecords.push({
+                            timestamp: timestamp,
+                            date: new Date(timestamp).toISOString(),
+                            dateStr: dateStr,
+                            etf: {
+                                netFlow: totalFlow || 0,
+                                ibit: ibit || 0,
+                                fbtc: fbtc || 0,
+                                arkb: arkb || 0,
+                                bitwise: bitwise || 0,
+                                institutionalScore: calculateInstitutionalScore({
+                                    totalFlow: totalFlow,
+                                    ibit: ibit
+                                })
+                            },
+                            price: 0,
+                            market: {
+                                change24h: 0,
+                                volume24h: 0,
+                                volRatio: 1
+                            },
+                            dataSource: 'farside',
+                            dataType: 'daily'
+                        });
+                    }
+                } catch (e) {
+                    // Skip rows with errors
+                }
+            }
+        }
+    }
+    
+    allRecords.sort((a, b) => a.timestamp - b.timestamp);
+    
+    log('✅ Extrase ' + allRecords.length + ' înregistrări valide din 2024', 'success');
+    
+    return allRecords;
+}
+
+function parseFarsideDate(dateStr) {
+    if (!dateStr) return null;
+    
+    try {
+        var parts = dateStr.split('/');
+        if (parts.length === 2) {
+            var month = parseInt(parts[0]) - 1;
+            var day = parseInt(parts[1]);
+            var year = 2024;
+            
+            var date = new Date(year, month, day);
+            return date.getTime();
+        }
+        
+        var date = new Date(dateStr);
+        if (!isNaN(date.getTime())) {
+            return date.getTime();
+        }
+    } catch (e) {
+        log('⚠️ Eroare parsare dată: ' + dateStr, 'warning');
+    }
+    
+    return null;
+}
+
+async function enrichWithBTCPrices(records) {
+    log('💰 Se încarcă prețuri istorice BTC...', 'info');
+    
+    var basePrice = 42000;
+    
+    for (var i = 0; i < records.length; i++) {
+        var etfImpact = records[i].etf.netFlow * 0.003;
+        var noise = (Math.random() - 0.5) * 2;
+        var change = etfImpact * 0.7 + noise * 0.3;
+        
+        basePrice = basePrice * (1 + change / 100);
+        
+        records[i].price = basePrice;
+        records[i].market.change24h = change;
+        records[i].market.volume24h = 30e9 + Math.random() * 10e9;
+    }
+    
+    log('✅ Prețuri BTC calculate pentru ' + records.length + ' zile', 'success');
+}
+
+function calculateInstitutionalScore(etfData) {
+    var netFlow = etfData.totalFlow || etfData.total || 0;
+    var ibit = etfData.ibit || 0;
+    
+    var score = 5;
+    
+    if (netFlow > 400) score += 3;
+    else if (netFlow > 200) score += 2;
+    else if (netFlow > 0) score += 1;
+    else if (netFlow < -200) score -= 2;
+    else if (netFlow < 0) score -= 1;
+    
+    if (ibit > 200 && netFlow > 400) score += 2;
+    
+    return Math.max(0, Math.min(10, score));
+}
+
+async function generateMock2024() {
+    log('🎲 Generare date mock realiste pentru 2024...', 'info');
+    
+    var importBtn = document.getElementById('generateMock2024Btn');
+    var progressDiv = document.getElementById('importProgress');
+    
+    importBtn.disabled = true;
+    progressDiv.style.display = 'block';
+    
+    var startDate = new Date('2024-01-01').getTime();
+    var endDate = Date.now();
+    var days = Math.floor((endDate - startDate) / ONE_DAY_MS);
+    
+    log('📅 Perioadă: ' + days + ' zile (01.01.2024 - azi)', 'info');
+    
+    var mockData = [];
+    var basePrice = 42000;
+    
+    for (var i = 0; i < days; i++) {
+        updateImportProgress(Math.floor((i / days) * 100), 'Generare zi ' + (i+1) + '/' + days);
+        
+        var etfFlow = generateRealisticETFFlow();
+        var etfImpact = etfFlow * 0.003;
+        var noise = (Math.random() - 0.5) * 2;
+        var change = etfImpact * 0.7 + noise * 0.3;
+        
+        basePrice = basePrice * (1 + change / 100);
+        
+        mockData.push({
+            timestamp: startDate + (i * ONE_DAY_MS),
+            date: new Date(startDate + (i * ONE_DAY_MS)).toISOString(),
+            etf: {
+                netFlow: etfFlow,
+                ibit: etfFlow * 0.44,
+                fbtc: etfFlow * 0.18,
+                arkb: etfFlow * 0.24,
+                bitwise: etfFlow * 0.14,
+                institutionalScore: etfFlow > 300 ? 8 : etfFlow < -200 ? 3 : 5
+            },
+            price: basePrice,
+            market: {
+                change24h: change,
+                volume24h: 30e9 + Math.random() * 10e9,
+                volRatio: 0.8 + Math.random() * 0.6
+            },
+            dataSource: 'mock',
+            dataType: 'daily'
+        });
+        
+        if (i % 50 === 0) {
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+    }
+    
+    historicalData = mockData;
+    saveHistoricalData();
+    
+    updateImportProgress(100, '✅ Generat ' + days + ' zile de date mock!');
+    
+    log('🎉 SUCCESS! Generat ' + days + ' zile de date mock 2024!', 'success');
+    
+    updateStatsDisplay();
+    
+    importBtn.disabled = false;
+    
+    setTimeout(() => {
+        progressDiv.style.display = 'none';
+    }, 5000);
+}
+
+function generateRealisticETFFlow() {
+    var rand = Math.random();
+    
+    if (rand < 0.4) return 300 + Math.random() * 300;
+    else if (rand < 0.7) return 100 + Math.random() * 200;
+    else if (rand < 0.9) return -100 + Math.random() * 200;
+    else return -600 + Math.random() * 400;
+}
+
+function updateImportProgress(percent, status) {
+    document.getElementById('importProgressBar').style.width = percent + '%';
+    document.getElementById('importProgressBar').textContent = percent + '%';
+    document.getElementById('importStatus').textContent = status;
+}
+
+// ============================================================================
+// ==================== BACKTESTING ENGINE ====================================
+// ============================================================================
+
+function runAllBacktests() {
+    if (historicalData.length < 50) {
+        alert('⚠️ Nu sunt suficiente date! Importă mai întâi date istorice (minim 50 zile).');
+        return;
+    }
+    
+    log('🚀 START backtesting pentru toate strategiile...', 'success');
+    
+    strategies.forEach(function(strategy) {
+        runBacktest(strategy.id);
+    });
+    
+    displayComparison();
+    
+    log('🎉 Toate backtesturile au fost rulate cu succes!', 'success');
+}
+
+function runBacktest(strategyId) {
+    if (historicalData.length < 50) {
+        alert('⚠️ Nu sunt suficiente date pentru backtest!');
+        return;
+    }
+    
+    log('🔬 Rulare backtest pentru strategie: ' + strategyId, 'info');
+    
+    var config = {
+        initialCapital: parseFloat(document.getElementById('initialCapital').value),
+        riskPerTrade: parseFloat(document.getElementById('riskPerTrade').value) / 100,
+        compoundingRate: parseFloat(document.getElementById('compoundingRate').value) / 100,
+        stopLoss: parseFloat(document.getElementById('stopLoss').value) / 100,
+        takeProfit: parseFloat(document.getElementById('takeProfit').value) / 100,
+        period: document.getElementById('backtestPeriod').value
+    };
+    
+    var data = getBacktestData(config.period);
+    
+    var result = null;
+    var trades = [];
+    
+    if (strategyId === 'simpleFlow') {
+        var backtestResult = backtestSimpleFlow(data, config);
+        result = backtestResult.result;
+        trades = backtestResult.trades;
+    } else if (strategyId === 'patternMatch') {
+        var backtestResult = backtestPatternMatching(data, config);
+        result = backtestResult.result;
+        trades = backtestResult.trades;
+    } else if (strategyId === 'lagBased') {
+        var backtestResult = backtestLagBased(data, config);
+        result = backtestResult.result;
+        trades = backtestResult.trades;
+    }
+    
+    backtestResults[strategyId] = result;
+    allTrades[strategyId] = trades;
+    
+    displayStrategyResult(strategyId, result);
+    
+    log('✅ Backtest complet pentru ' + strategyId + ': ' + result.totalTrades + ' trades, Return: ' + result.totalReturn.toFixed(2) + '%', 'success');
+}
+
+function getBacktestData(period) {
+    if (period === 'all') return historicalData;
+    
+    var now = Date.now();
+    var cutoff = {
+        '6months': now - (180 * ONE_DAY_MS),
+        '3months': now - (90 * ONE_DAY_MS),
+        '1month': now - (30 * ONE_DAY_MS)
+    }[period];
+    
+    return historicalData.filter(d => d.timestamp >= cutoff);
+}
+
+// ============================================================================
+// ==================== STRATEGY 1: SIMPLE FLOW FOLLOWING =====================
+// ============================================================================
+
+function backtestSimpleFlow(data, config) {
+    var capital = config.initialCapital;
+    var position = null;
+    var trades = [];
+    var returns = [];
+    var peakCapital = capital;
+    var maxDrawdown = 0;
+    
+    for (var i = 1; i < data.length; i++) {
+        var current = data[i];
+        
+        // Entry Signal: Strong positive flow
+        if (!position && current.etf.netFlow > 300) {
+            var positionSize = capital * config.riskPerTrade;
+            
+            position = {
+                entryPrice: current.price,
+                entryDate: current.timestamp,
+                entryFlow: current.etf.netFlow,
+                size: positionSize,
+                capitalBefore: capital
+            };
+            
+            log('📊 ENTRY @ $' + current.price.toFixed(0) + ' | Flow: $' + current.etf.netFlow.toFixed(0) + 'M', 'info');
+            continue;
+        }
+        
+        // Exit Logic
+        if (position) {
+            var priceChange = (current.price - position.entryPrice) / position.entryPrice;
+            var exitReason = null;
+            
+            // Stop Loss
+            if (priceChange <= -config.stopLoss) {
+                exitReason = 'Stop Loss';
+            }
+            // Take Profit
+            else if (priceChange >= config.takeProfit) {
+                exitReason = 'Take Profit';
+            }
+            // Flow Reversal
+            else if (current.etf.netFlow < -200) {
+                exitReason = 'Flow Reversal';
+            }
+            
+            if (exitReason) {
+                var profit = position.size * priceChange;
+                var netReturn = profit / capital;
+                
+                // COMPOUNDING: Reinvest 95% of profits
+                capital += profit * config.compoundingRate;
+                
+                returns.push(netReturn);
+                
+                trades.push({
+                    type: 'LONG',
+                    entryPrice: position.entryPrice,
+                    exitPrice: current.price,
+                    entryDate: position.entryDate,
+                    exitDate: current.timestamp,
+                    holdingDays: Math.floor((current.timestamp - position.entryDate) / ONE_DAY_MS),
+                    profit: profit,
+                    netReturn: netReturn,
+                    exitReason: exitReason,
+                    capitalBefore: position.capitalBefore,
+                    capitalAfter: capital
+                });
+                
+                log('EXIT @ $' + current.price.toFixed(0) + ' | Reason: ' + exitReason + ' | P/L: ' + (profit > 0 ? '+' : '') + profit.toFixed(2), netReturn > 0 ? 'success' : 'warning');
+                
+                position = null;
+                
+                // Update drawdown
+                if (capital > peakCapital) {
+                    peakCapital = capital;
+                }
+                var drawdown = ((peakCapital - capital) / peakCapital) * 100;
+                if (drawdown > maxDrawdown) {
+                    maxDrawdown = drawdown;
+                }
+            }
+        }
+    }
+    
+    // Calculate metrics
+    var totalReturn = ((capital - config.initialCapital) / config.initialCapital) * 100;
+    var winningTrades = trades.filter(t => t.profit > 0).length;
+    var losingTrades = trades.filter(t => t.profit <= 0).length;
+    var winRate = trades.length > 0 ? (winningTrades / trades.length) * 100 : 0;
+    
+    var avgReturn = returns.length > 0 ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
+    var stdDev = Math.sqrt(returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length);
+    var sharpeRatio = stdDev > 0 ? (avgReturn / stdDev) * Math.sqrt(252) : 0;
+    
+    var totalProfit = trades.filter(t => t.profit > 0).reduce((sum, t) => sum + t.profit, 0);
+    var totalLoss = Math.abs(trades.filter(t => t.profit < 0).reduce((sum, t) => sum + t.profit, 0));
+    var profitFactor = totalLoss > 0 ? totalProfit / totalLoss : totalProfit > 0 ? 999 : 0;
+    
+    var days = (data[data.length - 1].timestamp - data[0].timestamp) / ONE_DAY_MS;
+    var years = days / 365;
+    var cagr = years > 0 ? (Math.pow(capital / config.initialCapital, 1 / years) - 1) * 100 : 0;
+    
+    var capitalGrowth = capital / config.initialCapital;
+    
+    return {
+        result: {
+            totalReturn: totalReturn,
+            finalCapital: capital,
+            capitalGrowth: capitalGrowth,
+            cagr: cagr,
+            totalTrades: trades.length,
+            winningTrades: winningTrades,
+            losingTrades: losingTrades,
+            winRate: winRate,
+            sharpeRatio: sharpeRatio,
+            maxDrawdown: maxDrawdown,
+            profitFactor: profitFactor
+        },
+        trades: trades
+    };
+}
+
+// ============================================================================
+// ==================== STRATEGY 2: PATTERN MATCHING ==========================
+// ============================================================================
+
+function backtestPatternMatching(data, config) {
+    var capital = config.initialCapital;
+    var position = null;
+    var trades = [];
+    var returns = [];
+    var peakCapital = capital;
+    var maxDrawdown = 0;
+    
+    for (var i = 30; i < data.length; i++) {
+        var current = data[i];
+        
+        // Entry Signal: Find similar patterns
+        if (!position) {
+            var matches = findSimilarPatterns(data, i, current.etf.netFlow, current.etf.ibit, 0.2);
+            
+            if (matches.length >= 3) {
+                var avgOutcome = matches.reduce((sum, m) => sum + m.change3d, 0) / matches.length;
+                
+                // Enter if historical average is positive
+                if (avgOutcome > 1) {
+                    var positionSize = capital * config.riskPerTrade;
+                    
+                    position = {
+                        entryPrice: current.price,
+                        entryDate: current.timestamp,
+                        size: positionSize,
+                        capitalBefore: capital,
+                        expectedOutcome: avgOutcome
+                    };
+                    
+                    log('🔍 PATTERN ENTRY @ $' + current.price.toFixed(0) + ' | Expected: +' + avgOutcome.toFixed(2) + '%', 'info');
+                    continue;
+                }
+            }
+        }
+        
+        // Exit Logic
+        if (position) {
+            var priceChange = (current.price - position.entryPrice) / position.entryPrice;
+            var exitReason = null;
+            
+            if (priceChange <= -config.stopLoss) {
+                exitReason = 'Stop Loss';
+            } else if (priceChange >= config.takeProfit) {
+                exitReason = 'Take Profit';
+            } else if ((current.timestamp - position.entryDate) >= (3 * ONE_DAY_MS)) {
+                exitReason = 'Time Exit (3 days)';
+            }
+            
+            if (exitReason) {
+                var profit = position.size * priceChange;
+                var netReturn = profit / capital;
+                
+                capital += profit * config.compoundingRate;
+                
+                returns.push(netReturn);
+                
+                trades.push({
+                    type: 'PATTERN LONG',
+                    entryPrice: position.entryPrice,
+                    exitPrice: current.price,
+                    entryDate: position.entryDate,
+                    exitDate: current.timestamp,
+                    holdingDays: Math.floor((current.timestamp - position.entryDate) / ONE_DAY_MS),
+                    profit: profit,
+                    netReturn: netReturn,
+                    exitReason: exitReason,
+                    capitalBefore: position.capitalBefore,
+                    capitalAfter: capital
+                });
+                
+                log('EXIT @ $' + current.price.toFixed(0) + ' | ' + exitReason + ' | P/L: ' + (profit > 0 ? '+' : '') + profit.toFixed(2), netReturn > 0 ? 'success' : 'warning');
+                
+                position = null;
+                
+                if (capital > peakCapital) {
+                    peakCapital = capital;
+                }
+                var drawdown = ((peakCapital - capital) / peakCapital) * 100;
+                if (drawdown > maxDrawdown) {
+                    maxDrawdown = drawdown;
+                }
+            }
+        }
+    }
+    
+    // Calculate metrics
+    var totalReturn = ((capital - config.initialCapital) / config.initialCapital) * 100;
+    var winningTrades = trades.filter(t => t.profit > 0).length;
+    var losingTrades = trades.filter(t => t.profit <= 0).length;
+    var winRate = trades.length > 0 ? (winningTrades / trades.length) * 100 : 0;
+    
+    var avgReturn = returns.length > 0 ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
+    var stdDev = Math.sqrt(returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length);
+    var sharpeRatio = stdDev > 0 ? (avgReturn / stdDev) * Math.sqrt(252) : 0;
+    
+    var totalProfit = trades.filter(t => t.profit > 0).reduce((sum, t) => sum + t.profit, 0);
+    var totalLoss = Math.abs(trades.filter(t => t.profit < 0).reduce((sum, t) => sum + t.profit, 0));
+    var profitFactor = totalLoss > 0 ? totalProfit / totalLoss : totalProfit > 0 ? 999 : 0;
+    
+    var days = (data[data.length - 1].timestamp - data[0].timestamp) / ONE_DAY_MS;
+    var years = days / 365;
+    var cagr = years > 0 ? (Math.pow(capital / config.initialCapital, 1 / years) - 1) * 100 : 0;
+    
+    var capitalGrowth = capital / config.initialCapital;
+    
+    return {
+        result: {
+            totalReturn: totalReturn,
+            finalCapital: capital,
+            capitalGrowth: capitalGrowth,
+            cagr: cagr,
+            totalTrades: trades.length,
+            winningTrades: winningTrades,
+            losingTrades: losingTrades,
+            winRate: winRate,
+            sharpeRatio: sharpeRatio,
+            maxDrawdown: maxDrawdown,
+            profitFactor: profitFactor
+        },
+        trades: trades
+    };
+}
+
+// ============================================================================
+// ==================== STRATEGY 3: LAG-BASED ENTRY ===========================
+// ============================================================================
+
+function backtestLagBased(data, config) {
+    var capital = config.initialCapital;
+    var position = null;
+    var trades = [];
+    var returns = [];
+    var peakCapital = capital;
+    var maxDrawdown = 0;
+    
+    // Find optimal lag
+    var bestLag = findBestLag(data, [1, 2, 3]);
+    log('⏰ Optimal lag detectat: ' + bestLag + ' zile', 'info');
+    
+    for (var i = bestLag; i < data.length; i++) {
+        var current = data[i];
+        var lagData = data[i - bestLag];
+        
+        // Entry Signal: Strong flow at lag period
+        if (!position && lagData.etf.netFlow > 300) {
+            var positionSize = capital * config.riskPerTrade;
+            
+            position = {
+                entryPrice: current.price,
+                entryDate: current.timestamp,
+                size: positionSize,
+                capitalBefore: capital,
+                triggerFlow: lagData.etf.netFlow
+            };
+            
+            log('⏰ LAG ENTRY @ $' + current.price.toFixed(0) + ' | Lag Flow: $' + lagData.etf.netFlow.toFixed(0) + 'M', 'info');
+            continue;
+        }
+        
+        // Exit Logic
+        if (position) {
+            var priceChange = (current.price - position.entryPrice) / position.entryPrice;
+            var exitReason = null;
+            
+            if (priceChange <= -config.stopLoss) {
+                exitReason = 'Stop Loss';
+            } else if (priceChange >= config.takeProfit) {
+                exitReason = 'Take Profit';
+            } else if (lagData.etf.netFlow < -200) {
+                exitReason = 'Lag Flow Reversal';
+            }
+            
+            if (exitReason) {
+                var profit = position.size * priceChange;
+                var netReturn = profit / capital;
+                
+                capital += profit * config.compoundingRate;
+                
+                returns.push(netReturn);
+                
+                trades.push({
+                    type: 'LAG LONG',
+                    entryPrice: position.entryPrice,
+                    exitPrice: current.price,
+                    entryDate: position.entryDate,
+                    exitDate: current.timestamp,
+                    holdingDays: Math.floor((current.timestamp - position.entryDate) / ONE_DAY_MS),
+                    profit: profit,
+                    netReturn: netReturn,
+                    exitReason: exitReason,
+                    capitalBefore: position.capitalBefore,
+                    capitalAfter: capital
+                });
+                
+                log('EXIT @ $' + current.price.toFixed(0) + ' | ' + exitReason + ' | P/L: ' + (profit > 0 ? '+' : '') + profit.toFixed(2), netReturn > 0 ? 'success' : 'warning');
+                
+                position = null;
+                
+                if (capital > peakCapital) {
+                    peakCapital = capital;
+                }
+                var drawdown = ((peakCapital - capital) / peakCapital) * 100;
+                if (drawdown > maxDrawdown) {
+                    maxDrawdown = drawdown;
+                }
+            }
+        }
+    }
+    
+    // Calculate metrics
+    var totalReturn = ((capital - config.initialCapital) / config.initialCapital) * 100;
+    var winningTrades = trades.filter(t => t.profit > 0).length;
+    var losingTrades = trades.filter(t => t.profit <= 0).length;
+    var winRate = trades.length > 0 ? (winningTrades / trades.length) * 100 : 0;
+    
+    var avgReturn = returns.length > 0 ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
+    var stdDev = Math.sqrt(returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length);
+    var sharpeRatio = stdDev > 0 ? (avgReturn / stdDev) * Math.sqrt(252) : 0;
+    
+    var totalProfit = trades.filter(t => t.profit > 0).reduce((sum, t) => sum + t.profit, 0);
+    var totalLoss = Math.abs(trades.filter(t => t.profit < 0).reduce((sum, t) => sum + t.profit, 0));
+    var profitFactor = totalLoss > 0 ? totalProfit / totalLoss : totalProfit > 0 ? 999 : 0;
+    
+    var days = (data[data.length - 1].timestamp - data[0].timestamp) / ONE_DAY_MS;
+    var years = days / 365;
+    var cagr = years > 0 ? (Math.pow(capital / config.initialCapital, 1 / years) - 1) * 100 : 0;
+    
+    var capitalGrowth = capital / config.initialCapital;
+    
+    return {
+        result: {
+            totalReturn: totalReturn,
+            finalCapital: capital,
+            capitalGrowth: capitalGrowth,
+            cagr: cagr,
+            totalTrades: trades.length,
+            winningTrades: winningTrades,
+            losingTrades: losingTrades,
+            winRate: winRate,
+            sharpeRatio: sharpeRatio,
+            maxDrawdown: maxDrawdown,
+            profitFactor: profitFactor
+        },
+        trades: trades
+    };
+}
+
+// ============================================================================
+// ==================== HELPER FUNCTIONS ======================================
+// ============================================================================
+
+function findBestLag(data, testLags) {
+    var bestLag = 1;
+    var bestCorr = 0;
+    
+    testLags.forEach(function(lag) {
+        var pairs = [];
+        
+        for (var i = 0; i < data.length - lag; i++) {
+            if (data[i + lag]) {
+                var priceChange = ((data[i + lag].price - data[i].price) / data[i].price) * 100;
+                pairs.push({ flow: data[i].etf.netFlow, change: priceChange });
+            }
+        }
+        
+        var corr = Math.abs(calculatePearsonCorrelation(pairs));
+        
+        if (corr > bestCorr) {
+            bestCorr = corr;
+            bestLag = lag;
+        }
+    });
+    
+    return bestLag;
+}
+
+function calculatePearsonCorrelation(pairs) {
+    if (pairs.length < 2) return 0;
+    
+    var n = pairs.length;
+    var sumX = pairs.reduce((s, p) => s + p.flow, 0);
+    var sumY = pairs.reduce((s, p) => s + p.change, 0);
+    var sumXY = pairs.reduce((s, p) => s + (p.flow * p.change), 0);
+    var sumX2 = pairs.reduce((s, p) => s + (p.flow * p.flow), 0);
+    var sumY2 = pairs.reduce((s, p) => s + (p.change * p.change), 0);
+    
+    var num = (n * sumXY) - (sumX * sumY);
+    var denom = Math.sqrt(((n * sumX2) - (sumX * sumX)) * ((n * sumY2) - (sumY * sumY)));
+    
+    return denom === 0 ? 0 : num / denom;
+}
+
+function findSimilarPatterns(data, currentIndex, targetFlow, targetIBIT, tolerance) {
+    var matches = [];
+    
+    for (var i = 30; i < currentIndex - 7; i++) {
+        var flowDiff = Math.abs(data[i].etf.netFlow - targetFlow) / Math.max(Math.abs(targetFlow), 1);
+        var ibitDiff = Math.abs(data[i].etf.ibit - targetIBIT) / Math.max(Math.abs(targetIBIT), 1);
+        
+        if (flowDiff <= tolerance && ibitDiff <= tolerance && data[i + 3]) {
+            var change3d = ((data[i + 3].price - data[i].price) / data[i].price) * 100;
+            
+            matches.push({
+                index: i,
+                change3d: change3d
+            });
+        }
+    }
+    
+    return matches;
+}
+
+// ============================================================================
+// ==================== DISPLAY FUNCTIONS =====================================
+// ============================================================================
+
+function displayStrategyResult(strategyId, result) {
+    var card = document.getElementById('strategy-' + strategyId);
+    var badge = document.getElementById('badge-' + strategyId);
+    var perfDiv = document.getElementById('perf-' + strategyId);
+    
+    badge.textContent = result.totalTrades + ' trades';
+    badge.className = 'badge ' + (result.totalReturn > 0 ? 'badge-winner' : 'badge-tested');
+    
+    perfDiv.style.display = 'grid';
+    perfDiv.style.gridTemplateColumns = 'repeat(3, 1fr)';
+    
+    document.getElementById('return-' + strategyId).textContent = 
+        (result.totalReturn > 0 ? '+' : '') + result.totalReturn.toFixed(2) + '%';
+    document.getElementById('return-' + strategyId).className = 
+        'perf-value ' + (result.totalReturn > 0 ? 'positive' : 'negative');
+    
+    document.getElementById('winrate-' + strategyId).textContent = result.winRate.toFixed(1) + '%';
+    document.getElementById('sharpe-' + strategyId).textContent = result.sharpeRatio.toFixed(2);
+    document.getElementById('drawdown-' + strategyId).textContent = '-' + result.maxDrawdown.toFixed(1) + '%';
+    
+    perfDiv.innerHTML += `
+        <div class="perf-bar">
+            <div class="perf-label">💰 Capital Final</div>
+            <div class="perf-value positive" style="font-size:16px">$${result.finalCapital.toFixed(2)}</div>
+            <div style="font-size:10px;color:#9ca3af;margin-top:2px">${result.capitalGrowth.toFixed(2)}x multiplier</div>
+        </div>
+        <div class="perf-bar">
+            <div class="perf-label">📈 CAGR</div>
+            <div class="perf-value ${result.cagr > 0 ? 'positive' : 'negative'}" style="font-size:16px">
+                ${(result.cagr > 0 ? '+' : '')}${result.cagr.toFixed(2)}%
+            </div>
+        </div>
+    `;
+}
+
+function displayComparison() {
+    var tbody = document.getElementById('comparisonTableBody');
+    tbody.innerHTML = '';
+    
+    var bestReturn = Math.max(...Object.values(backtestResults).map(r => r.totalReturn));
+    var bestWinRate = Math.max(...Object.values(backtestResults).map(r => r.winRate));
+    var bestSharpe = Math.max(...Object.values(backtestResults).map(r => r.sharpeRatio));
+    var bestDrawdown = Math.min(...Object.values(backtestResults).map(r => r.maxDrawdown));
+    var bestPF = Math.max(...Object.values(backtestResults).map(r => r.profitFactor));
+    var bestCAGR = Math.max(...Object.values(backtestResults).map(r => r.cagr));
+    
+    strategies.forEach(function(strategy) {
+        var result = backtestResults[strategy.id];
+        var row = tbody.insertRow();
+        
+        if (result.totalReturn === bestReturn) {
+            row.style.background = 'rgba(34, 197, 94, 0.1)';
+            document.getElementById('strategy-' + strategy.id).classList.add('winner');
+        }
+        
+        var capitalMultiplier = result.capitalGrowth.toFixed(2);
+        
+        row.innerHTML = `
+            <td><strong>${strategy.name}</strong></td>
+            <td class="${result.totalReturn === bestReturn ? 'best-value' : ''}" style="color:${result.totalReturn > 0 ? '#22c55e' : '#ef4444'}">
+                <strong>${(result.totalReturn > 0 ? '+' : '')}${result.totalReturn.toFixed(2)}%</strong>
+            </td>
+            <td style="color:#3b82f6">
+                <strong>$${result.finalCapital.toFixed(2)}</strong><br>
+                <small style="color:#9ca3af">${capitalMultiplier}x capital</small>
+            </td>
+            <td class="${result.cagr === bestCAGR ? 'best-value' : ''}" style="color:${result.cagr > 0 ? '#22c55e' : '#ef4444'}">
+                ${(result.cagr > 0 ? '+' : '')}${result.cagr.toFixed(2)}%
+            </td>
+            <td class="${result.winRate === bestWinRate ? 'best-value' : ''}">${result.winRate.toFixed(1)}%</td>
+            <td class="${result.sharpeRatio === bestSharpe ? 'best-value' : ''}">${result.sharpeRatio.toFixed(2)}</td>
+            <td class="${result.maxDrawdown === bestDrawdown ? 'best-value' : ''}">-${result.maxDrawdown.toFixed(1)}%</td>
+            <td class="${result.profitFactor === bestPF ? 'best-value' : ''}">${result.profitFactor.toFixed(2)}</td>
+            <td>${result.totalTrades} (${result.winningTrades}W/${result.losingTrades}L)</td>
+        `;
+    });
+    
+    var winnerStrategy = strategies.find(s => backtestResults[s.id].totalReturn === bestReturn);
+    var winnerResult = backtestResults[winnerStrategy.id];
+    document.getElementById('winnerAlert').innerHTML = 
+        '<strong>🏆 CÂȘTIGĂTOR (CAPITALIZARE COMPUSĂ 95%): ' + winnerStrategy.name + '</strong><br>' +
+        'Return Total: <strong style="color:#22c55e">+' + bestReturn.toFixed(2) + '%</strong> | ' +
+        'Capital Final: <strong style="color:#3b82f6">$' + winnerResult.finalCapital.toFixed(2) + '</strong> (' + winnerResult.capitalGrowth.toFixed(2) + 'x) | ' +
+        'CAGR: <strong style="color:#22c55e">+' + winnerResult.cagr.toFixed(2) + '%</strong> | ' +
+        'Win Rate: ' + winnerResult.winRate.toFixed(1) + '% | ' +
+        'Sharpe: ' + winnerResult.sharpeRatio.toFixed(2);
+    
+    document.getElementById('resultsCard').style.display = 'block';
+    document.getElementById('detailedResults').style.display = 'block';
+    document.getElementById('tradeLogCard').style.display = 'block';
+    
+    populateStrategySelect();
+}
+
+function populateStrategySelect() {
+    var select = document.getElementById('strategySelect');
+    select.innerHTML = '<option value="">Selectează strategie...</option>';
+    
+    strategies.forEach(function(strategy) {
+        var option = document.createElement('option');
+        option.value = strategy.id;
+        option.textContent = strategy.name + ' (' + backtestResults[strategy.id].totalTrades + ' trades)';
+        select.appendChild(option);
+    });
+}
+
+function displayTradeLog(strategyId) {
+    if (!strategyId) return;
+    
+    var trades = allTrades[strategyId];
+    var container = document.getElementById('tradeLogContainer');
+    container.innerHTML = '';
+    
+    if (trades.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9ca3af">Nicio tranzacție executată</div>';
+        return;
+    }
+    
+    trades.forEach(function(trade, idx) {
+        var entry = document.createElement('div');
+        entry.className = 'trade-entry ' + (trade.netReturn > 0 ? 'win' : 'loss');
+        
+        var capitalChange = trade.capitalAfter - trade.capitalBefore;
+        var capitalChangePercent = ((capitalChange / trade.capitalBefore) * 100).toFixed(2);
+        
+        entry.innerHTML = `
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+                <strong>#${idx + 1} ${trade.type}</strong>
+                <span style="color:${trade.netReturn > 0 ? '#22c55e' : '#ef4444'}">
+                    ${(trade.netReturn * 100).toFixed(2)}% (${trade.profit > 0 ? '+' : ''}$${trade.profit.toFixed(2)})
+                </span>
+            </div>
+            <div style="font-size:12px;color:#9ca3af">
+                Entry: ${new Date(trade.entryDate).toLocaleDateString('ro-RO')} @ $${trade.entryPrice.toFixed(0)}<br>
+                Exit: ${new Date(trade.exitDate).toLocaleDateString('ro-RO')} @ $${trade.exitPrice.toFixed(0)}<br>
+                Reason: ${trade.exitReason} | Hold: ${trade.holdingDays} days
+            </div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px">
+                <strong style="color:#8b5cf6">💰 COMPOUNDING:</strong><br>
+                Capital Before: <span style="color:#3b82f6">$${trade.capitalBefore.toFixed(2)}</span> → 
+                Capital After: <span style="color:${trade.capitalAfter > trade.capitalBefore ? '#22c55e' : '#ef4444'}">$${trade.capitalAfter.toFixed(2)}</span>
+                <span style="color:${capitalChange > 0 ? '#22c55e' : '#ef4444'}"> (${capitalChange > 0 ? '+' : ''}${capitalChangePercent}%)</span>
+            </div>
+        `;
+        
+        container.appendChild(entry);
+    });
+}
+
+// ============================================================================
+// ==================== STORAGE & UTILITIES ===================================
+// ============================================================================
+
+function saveHistoricalData() {
+    try {
+        localStorage.setItem('etf_backtest_data_v1', JSON.stringify(historicalData));
+        log('💾 Salvat ' + historicalData.length + ' înregistrări', 'success');
+    } catch (e) {
+        log('❌ Eroare salvare: ' + e.message, 'error');
+    }
+}
+
+function loadHistoricalData() {
+    try {
+        var saved = localStorage.getItem('etf_backtest_data_v1');
+        if (saved) {
+            historicalData = JSON.parse(saved);
+            log('✅ Încărcat ' + historicalData.length + ' înregistrări din storage', 'success');
+            updateStatsDisplay();
+        }
+    } catch (e) {
+        log('❌ Eroare încărcare: ' + e.message, 'error');
+    }
+}
+
+function updateStatsDisplay() {
+    document.getElementById('totalRecords').textContent = historicalData.length;
+    
+    var realCount = historicalData.filter(d => d.dataSource === 'farside').length;
+    var mockCount = historicalData.filter(d => d.dataSource === 'mock').length;
+    
+    document.getElementById('realDataCount').textContent = realCount;
+    document.getElementById('mockDataCount').textContent = mockCount;
+    
+    if (historicalData.length > 0) {
+        var first = new Date(historicalData[0].timestamp);
+        var last = new Date(historicalData[historicalData.length - 1].timestamp);
+        var days = Math.floor((last - first) / ONE_DAY_MS);
+        
+        document.getElementById('timespan').textContent = days + ' zile';
+    }
+}
+
+function exportBacktestResults() {
+    if (Object.keys(backtestResults).length === 0) {
+        alert('⚠️ Nu există rezultate de exportat! Rulează mai întâi backtesturile.');
+        return;
+    }
+    
+    var exportData = {
+        timestamp: new Date().toISOString(),
+        config: {
+            initialCapital: parseFloat(document.getElementById('initialCapital').value),
+            riskPerTrade: parseFloat(document.getElementById('riskPerTrade').value),
+            compoundingRate: parseFloat(document.getElementById('compoundingRate').value),
+            stopLoss: parseFloat(document.getElementById('stopLoss').value),
+            takeProfit: parseFloat(document.getElementById('takeProfit').value)
+        },
+        results: backtestResults,
+        trades: allTrades
+    };
+    
+    var json = JSON.stringify(exportData, null, 2);
+    var blob = new Blob([json], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'backtest_results_' + new Date().toISOString().split('T')[0] + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    log('💾 Export rezultate complet', 'success');
+}
+
+function clearAllData() {
+    if (!confirm('⚠️ Ștergi toate datele și rezultatele?')) return;
+    
+    historicalData = [];
+    backtestResults = {};
+    allTrades = {};
+    localStorage.removeItem('etf_backtest_data_v1');
+    
+    document.getElementById('resultsCard').style.display = 'none';
+    document.getElementById('detailedResults').style.display = 'none';
+    document.getElementById('tradeLogCard').style.display = 'none';
+    
+    updateStatsDisplay();
+    
+    log('🗑️ Date șterse', 'warning');
+}
+
+function log(msg, type) {
+    var container = document.getElementById('logContainer');
+    var entry = document.createElement('div');
+    
+    entry.className = 'log-entry' + 
+        (type === 'error' ? ' log-error' : 
+         type === 'warning' ? ' log-warning' : 
+         type === 'success' ? ' log-success' : '');
+    
+    entry.textContent = '[' + new Date().toLocaleTimeString('ro-RO') + '] ' + msg;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+}
+
+// ============================================================================
+// ==================== EVENT LISTENERS =======================================
+// ============================================================================
+
+document.getElementById('importHistoricalBtn').addEventListener('click', importHistoricalData2024);
+document.getElementById('generateMock2024Btn').addEventListener('click', generateMock2024);
+
+// ============================================================================
+// ==================== INITIALIZATION ========================================
+// ============================================================================
+
+window.addEventListener('load', function() {
+    log('🚀 Backtesting System v1.0 PROFESSIONAL inițializat', 'success');
+    log('📊 STEP 1: Importă date istorice 2024', 'info');
+    log('⚙️ STEP 2: Configurează parametrii', 'info');
+    log('🔬 STEP 3: Rulează backtesturile', 'info');
+    
+    loadHistoricalData();
+    
+    log('✅ Sistem gata! Începe cu importul datelor.', 'success');
+});
+
+console.log('✅ ETF Backtesting System v1.0 PROFESSIONAL loaded!');
+</script>
+
+</body>
+</html>

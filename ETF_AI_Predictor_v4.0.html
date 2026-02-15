@@ -1,0 +1,2377 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETF AI Predictor v4.0 - Advanced Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0"></script>
+<script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0a0e27, #1a1a2e, #16213e);
+    color: #fff;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    padding: 40px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(15px);
+    border-radius: 20px;
+    margin-bottom: 30px;
+    border: 3px solid rgba(139, 92, 246, 0.5);
+    box-shadow: 0 8px 32px rgba(139, 92, 246, 0.2);
+}
+
+.header h1 {
+    font-size: 42px;
+    margin-bottom: 15px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+}
+
+.header p {
+    font-size: 18px;
+    color: #a5b4fc;
+    margin-bottom: 10px;
+}
+
+.ai-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: bold;
+    margin: 5px;
+    animation: glow 2s infinite;
+}
+
+@keyframes glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.5); }
+    50% { box-shadow: 0 0 30px rgba(139, 92, 246, 0.8); }
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    padding: 18px 28px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: #fff;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn:before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+.btn:hover:before {
+    width: 300px;
+    height: 300px;
+}
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-ai { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.btn-ml { background: linear-gradient(135deg, #ec4899, #db2777); }
+.btn-stats { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.btn-export { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+.card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 25px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s;
+}
+
+.card:hover {
+    border-color: rgba(139, 92, 246, 0.5);
+    box-shadow: 0 8px 32px rgba(139, 92, 246, 0.2);
+}
+
+.card h2 {
+    font-size: 26px;
+    margin-bottom: 20px;
+    color: #a5b4fc;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.stat-box {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    border-left: 4px solid #8b5cf6;
+    transition: all 0.3s;
+}
+
+.stat-box:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(139, 92, 246, 0.3);
+}
+
+.stat-label {
+    font-size: 13px;
+    color: #9ca3af;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-value {
+    font-size: 32px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.method-panel {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border-left: 4px solid;
+}
+
+.method-panel.neural { border-left-color: #ec4899; }
+.method-panel.regression { border-left-color: #3b82f6; }
+.method-panel.granger { border-left-color: #22c55e; }
+.method-panel.wavelet { border-left-color: #f59e0b; }
+.method-panel.ensemble { border-left-color: #8b5cf6; }
+
+.method-title {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.badge-success { background: #22c55e; color: #000; }
+.badge-warning { background: #f59e0b; color: #000; }
+.badge-danger { background: #ef4444; color: #fff; }
+.badge-info { background: #3b82f6; color: #fff; }
+.badge-ai { background: #8b5cf6; color: #fff; }
+
+.alert {
+    padding: 18px 24px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.2);
+    border-left: 4px solid #22c55e;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.2);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 4px solid #f59e0b;
+}
+
+.chart-container {
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    min-height: 400px;
+}
+
+.progress-container {
+    margin: 20px 0;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 40px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8b5cf6, #ec4899);
+    border-radius: 20px;
+    transition: width 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.log-container {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 12px;
+    padding: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: #22c55e;
+}
+
+.log-entry {
+    margin-bottom: 8px;
+    padding: 8px;
+    border-left: 3px solid #22c55e;
+    padding-left: 12px;
+}
+
+.log-error { border-left-color: #ef4444; color: #ef4444; }
+.log-warning { border-left-color: #f59e0b; color: #f59e0b; }
+.log-success { border-left-color: #22c55e; color: #22c55e; }
+.log-ai { border-left-color: #8b5cf6; color: #a5b4fc; }
+
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+.comparison-table th {
+    background: rgba(139, 92, 246, 0.3);
+    padding: 15px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.comparison-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.comparison-table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.metric-card {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.1));
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.metric-title {
+    font-size: 16px;
+    color: #9ca3af;
+    margin-bottom: 10px;
+}
+
+.metric-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+}
+
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+@media (max-width: 1024px) {
+    .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.prediction-box {
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2));
+    border: 2px solid #8b5cf6;
+    border-radius: 15px;
+    padding: 25px;
+    margin: 20px 0;
+}
+
+.prediction-value {
+    font-size: 42px;
+    font-weight: bold;
+    color: #8b5cf6;
+    text-align: center;
+    margin: 15px 0;
+}
+
+.confidence-meter {
+    width: 100%;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    margin-top: 15px;
+}
+
+.confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    border-radius: 15px;
+    transition: width 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.loading {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #8b5cf6;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>🤖 ETF AI Predictor v4.0</h1>
+        <p>Analiză Avansată ETF ↔ Bitcoin cu Inteligență Artificială și Metode Matematice Complexe</p>
+        <div style="margin-top: 15px;">
+            <span class="ai-badge">🧠 Neural Networks</span>
+            <span class="ai-badge">📊 Machine Learning</span>
+            <span class="ai-badge">📈 Advanced Statistics</span>
+            <span class="ai-badge">🔬 Causal Analysis</span>
+            <span class="ai-badge">🌊 Wavelet Transform</span>
+        </div>
+    </div>
+
+    <!-- Data Import Section -->
+    <div class="card">
+        <h2>📥 Încărcare Date</h2>
+        <div class="alert alert-info">
+            <strong>ℹ️ Sistem Inteligent de Date</strong><br>
+            Importă date din fișierele anterioare sau generează date mock pentru testare.
+            Sistemul necesită minimum 100 de puncte de date pentru analize AI/ML precise.
+        </div>
+        <div class="controls">
+            <button class="btn btn-ai" onclick="loadFromV3()">📂 Încarcă din v3.1</button>
+            <button class="btn btn-ml" onclick="generateAdvancedMock()">🎲 Generează Mock Avansat (365 zile)</button>
+            <button class="btn btn-stats" onclick="showDataStats()">📊 Statistici Date</button>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="card">
+        <h2>📊 Overview Date</h2>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Total Zile</div>
+                <div class="stat-value" id="totalDays">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Flux ETF Mediu</div>
+                <div class="stat-value" id="avgFlow">$0M</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Volatilitate Preț</div>
+                <div class="stat-value" id="priceVolatility">0%</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Status AI</div>
+                <div class="stat-value" id="aiStatus" style="font-size: 20px;">⏳</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Methods -->
+    <div class="card">
+        <h2>🧪 Metode de Analiză Disponibile</h2>
+        <div class="controls">
+            <button class="btn btn-ai" onclick="runNeuralNetwork()" id="btnNeural">
+                🧠 Neural Network<br><small>LSTM Time Series</small>
+            </button>
+            <button class="btn btn-ml" onclick="runMultipleRegression()" id="btnRegression">
+                📊 Regression Analysis<br><small>Linear, Polynomial, Ridge</small>
+            </button>
+            <button class="btn btn-stats" onclick="runGrangerCausality()" id="btnGranger">
+                🔬 Granger Causality<br><small>Cauzalitate Statistică</small>
+            </button>
+            <button class="btn btn-ml" onclick="runWaveletAnalysis()" id="btnWavelet">
+                🌊 Wavelet Analysis<br><small>Multi-Scale Decomposition</small>
+            </button>
+            <button class="btn btn-ai" onclick="runVectorAutoregression()" id="btnVAR">
+                📈 VAR Model<br><small>Vector Autoregression</small>
+            </button>
+            <button class="btn btn-stats" onclick="runCopulaAnalysis()" id="btnCopula">
+                🔗 Copula Analysis<br><small>Dependență Non-lineară</small>
+            </button>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button class="btn btn-ai" onclick="runAllMethods()" style="width: 100%; font-size: 18px;">
+                🚀 RULEAZĂ TOATE METODELE + ENSEMBLE PREDICTION
+            </button>
+        </div>
+    </div>
+
+    <!-- Results Container -->
+    <div id="resultsContainer"></div>
+
+    <!-- Ensemble Prediction -->
+    <div class="card" id="ensembleCard" style="display: none;">
+        <h2>🎯 Predicție Ensemble (Toate Metodele Combinate)</h2>
+        <div class="alert alert-success">
+            <strong>🤖 Metoda Ensemble</strong><br>
+            Combină toate predicțiile folosind weighted average bazat pe acuratețea istorică.
+            Este cea mai fiabilă predicție disponibilă.
+        </div>
+        
+        <div class="prediction-box">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <strong style="font-size: 20px;">Predicție Schimbare Preț (următoarele 7 zile)</strong>
+            </div>
+            <div class="prediction-value" id="ensemblePrediction">--</div>
+            <div style="text-align: center; margin-top: 10px;">
+                <span class="badge badge-ai" id="ensembleDirection">--</span>
+                <span class="badge badge-info" id="ensembleConfidence">--</span>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <div style="font-size: 14px; color: #9ca3af; margin-bottom: 10px;">Încredere Predicție:</div>
+                <div class="confidence-meter">
+                    <div class="confidence-fill" id="ensembleConfidenceFill">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 25px;">
+            <div class="metric-card">
+                <div class="metric-title">Flux ETF Recomandat pentru +5%</div>
+                <div class="metric-value" id="recommendedFlowUp">--</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Probabilitate Trend Bullish</div>
+                <div class="metric-value" id="bullishProb">--</div>
+            </div>
+        </div>
+
+        <h3 style="margin: 25px 0 15px 0;">📊 Contribuția Fiecărei Metode</h3>
+        <table class="comparison-table" id="methodsContribution">
+            <thead>
+                <tr>
+                    <th>Metodă</th>
+                    <th>Predicție</th>
+                    <th>Acuratețe</th>
+                    <th>Weight</th>
+                    <th>Contribuție</th>
+                </tr>
+            </thead>
+            <tbody id="contributionBody">
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Detailed Charts -->
+    <div class="card" id="chartsCard" style="display: none;">
+        <h2>📈 Vizualizări Interactive</h2>
+        <div class="chart-container" id="correlationChart"></div>
+        <div class="chart-container" id="predictionChart"></div>
+        <div class="chart-container" id="residualsChart"></div>
+    </div>
+
+    <!-- Export & Actions -->
+    <div class="card">
+        <h2>💾 Export & Acțiuni</h2>
+        <div class="controls">
+            <button class="btn btn-export" onclick="exportResults()">📥 Export Rezultate JSON</button>
+            <button class="btn btn-export" onclick="exportReport()">📄 Generează Raport PDF</button>
+            <button class="btn btn-stats" onclick="compareModels()">⚖️ Compară Modele</button>
+            <button class="btn btn-danger" onclick="clearAll()">🗑️ Reset Complet</button>
+        </div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="card">
+        <h2>📝 Jurnal AI/ML</h2>
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-success">[SYSTEM] 🚀 ETF AI Predictor v4.0 inițializat</div>
+            <div class="log-entry log-ai">[AI] 🧠 TensorFlow.js încărcat v4.11.0</div>
+            <div class="log-entry log-success">[SYSTEM] ✅ Toate bibliotecile ML încărcate</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// ==================== GLOBAL STATE ==========================================
+// ============================================================================
+
+let globalData = [];
+let aiModels = {};
+let analysisResults = {};
+
+// ============================================================================
+// ==================== DATA LOADING ==========================================
+// ============================================================================
+
+function loadFromV3() {
+    log('📂 Încărcare date din localStorage v3.1...', 'ai');
+    
+    try {
+        const saved = localStorage.getItem('etf_historical_data_v31');
+        if (!saved) {
+            log('⚠️ Nu există date salvate în v3.1', 'warning');
+            alert('Nu am găsit date în v3.1. Generează mock data sau importă manual.');
+            return;
+        }
+        
+        globalData = JSON.parse(saved);
+        
+        if (globalData.length < 30) {
+            log('⚠️ Prea puține date (' + globalData.length + '). Minim recomandat: 100', 'warning');
+            alert('Ai doar ' + globalData.length + ' zile de date. Pentru analize AI precise, avem nevoie de minimum 100 de zile.');
+        }
+        
+        log('✅ Încărcat ' + globalData.length + ' zile de date', 'success');
+        updateStats();
+        document.getElementById('aiStatus').textContent = '✅';
+        
+    } catch (e) {
+        log('❌ Eroare încărcare: ' + e.message, 'error');
+    }
+}
+
+function generateAdvancedMock() {
+    log('🎲 Generare date mock avansate pentru 365 zile...', 'ai');
+    
+    const startDate = new Date('2024-01-01').getTime();
+    const days = 365;
+    let basePrice = 42000;
+    
+    globalData = [];
+    
+    showProgress('Generare date...', 0);
+    
+    setTimeout(() => {
+        for (let i = 0; i < days; i++) {
+            // Complex ETF flow generation with trends and cycles
+            const trend = Math.sin(i / 30) * 200; // 30-day cycle
+            const seasonality = Math.cos(i / 7) * 100; // Weekly cycle
+            const randomWalk = (Math.random() - 0.5) * 300;
+            const momentum = i > 100 ? (globalData[i-1].etf.netFlow * 0.1) : 0;
+            
+            const etfFlow = 200 + trend + seasonality + randomWalk + momentum;
+            
+            // Price influenced by ETF with lag and noise
+            const lag1 = i > 0 ? globalData[i-1].etf.netFlow : 0;
+            const lag3 = i > 2 ? globalData[i-3].etf.netFlow : 0;
+            const lag7 = i > 6 ? globalData[i-7].etf.netFlow : 0;
+            
+            const etfImpact = (lag1 * 0.003) + (lag3 * 0.002) + (lag7 * 0.001);
+            const marketNoise = (Math.random() - 0.5) * 3;
+            const volatility = Math.abs(etfFlow) > 400 ? 1.5 : 1.0;
+            
+            const priceChange = (etfImpact + marketNoise) * volatility;
+            basePrice = basePrice * (1 + priceChange / 100);
+            
+            globalData.push({
+                timestamp: startDate + (i * 86400000),
+                date: new Date(startDate + (i * 86400000)).toISOString(),
+                etf: {
+                    netFlow: etfFlow,
+                    ibit: etfFlow * 0.44,
+                    fbtc: etfFlow * 0.18,
+                    arkb: etfFlow * 0.24,
+                    bitwise: etfFlow * 0.14,
+                    institutionalScore: etfFlow > 300 ? 8 : etfFlow < -200 ? 3 : 5
+                },
+                price: basePrice,
+                market: {
+                    change24h: priceChange,
+                    volume24h: 30e9 + Math.random() * 15e9,
+                    volRatio: 0.7 + Math.random() * 0.8
+                },
+                dataSource: 'mock_advanced',
+                dataType: 'daily'
+            });
+            
+            if (i % 50 === 0) {
+                showProgress('Generare date...', Math.floor((i / days) * 100));
+            }
+        }
+        
+        showProgress('Generare completă!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            log('✅ Generat ' + days + ' zile de date mock cu patternsuri complexe', 'success');
+            updateStats();
+            document.getElementById('aiStatus').textContent = '✅';
+        }, 500);
+        
+    }, 100);
+}
+
+function updateStats() {
+    if (globalData.length === 0) return;
+    
+    document.getElementById('totalDays').textContent = globalData.length;
+    
+    const avgFlow = globalData.reduce((sum, d) => sum + d.etf.netFlow, 0) / globalData.length;
+    document.getElementById('avgFlow').textContent = '$' + avgFlow.toFixed(0) + 'M';
+    
+    const priceChanges = globalData.map(d => d.market.change24h);
+    const volatility = calculateStdDev(priceChanges);
+    document.getElementById('priceVolatility').textContent = volatility.toFixed(2) + '%';
+}
+
+function showDataStats() {
+    if (globalData.length === 0) {
+        alert('⚠️ Nu există date încărcate!');
+        return;
+    }
+    
+    log('📊 Calculez statistici detaliate...', 'ai');
+    
+    const flows = globalData.map(d => d.etf.netFlow);
+    const prices = globalData.map(d => d.price);
+    const changes = globalData.map(d => d.market.change24h);
+    
+    const stats = {
+        flow: {
+            mean: calculateMean(flows),
+            std: calculateStdDev(flows),
+            min: Math.min(...flows),
+            max: Math.max(...flows),
+            skewness: calculateSkewness(flows),
+            kurtosis: calculateKurtosis(flows)
+        },
+        price: {
+            mean: calculateMean(prices),
+            std: calculateStdDev(prices),
+            min: Math.min(...prices),
+            max: Math.max(...prices)
+        },
+        correlation: calculatePearsonCorrelation(
+            flows.slice(0, -7),
+            changes.slice(7)
+        )
+    };
+    
+    let msg = '📊 STATISTICI DETALIATE\n\n';
+    msg += '💰 FLUX ETF:\n';
+    msg += '  Medie: $' + stats.flow.mean.toFixed(2) + 'M\n';
+    msg += '  Dev. Std: $' + stats.flow.std.toFixed(2) + 'M\n';
+    msg += '  Min/Max: $' + stats.flow.min.toFixed(0) + 'M / $' + stats.flow.max.toFixed(0) + 'M\n';
+    msg += '  Skewness: ' + stats.flow.skewness.toFixed(3) + '\n';
+    msg += '  Kurtosis: ' + stats.flow.kurtosis.toFixed(3) + '\n\n';
+    
+    msg += '₿ PREȚ BITCOIN:\n';
+    msg += '  Medie: $' + stats.price.mean.toFixed(0) + '\n';
+    msg += '  Dev. Std: $' + stats.price.std.toFixed(0) + '\n';
+    msg += '  Min/Max: $' + stats.price.min.toFixed(0) + ' / $' + stats.price.max.toFixed(0) + '\n\n';
+    
+    msg += '🔗 CORELAȚIE (Lag 7 zile):\n';
+    msg += '  Pearson r: ' + stats.correlation.toFixed(4) + '\n';
+    msg += '  Putere: ' + getCorrelationStrength(stats.correlation);
+    
+    alert(msg);
+    log('✅ Statistici calculate', 'success');
+}
+
+// ============================================================================
+// ==================== METHOD 1: NEURAL NETWORK ==============================
+// ============================================================================
+
+async function runNeuralNetwork() {
+    if (globalData.length < 100) {
+        alert('⚠️ Neural Network necesită minimum 100 de zile de date!');
+        return;
+    }
+    
+    log('🧠 PORNIRE Neural Network (LSTM)...', 'ai');
+    disableButton('btnNeural');
+    
+    showProgress('Training Neural Network...', 0);
+    
+    try {
+        // Prepare data
+        const sequences = prepareSequenceData(globalData, 14, 7); // 14 days input, 7 days output
+        
+        log('📊 Date pregătite: ' + sequences.length + ' secvențe', 'ai');
+        
+        // Split train/test
+        const splitIdx = Math.floor(sequences.length * 0.8);
+        const trainData = sequences.slice(0, splitIdx);
+        const testData = sequences.slice(splitIdx);
+        
+        log('🎯 Train: ' + trainData.length + ', Test: ' + testData.length, 'ai');
+        
+        showProgress('Building model...', 20);
+        
+        // Build LSTM model
+        const model = tf.sequential({
+            layers: [
+                tf.layers.lstm({
+                    units: 64,
+                    returnSequences: true,
+                    inputShape: [14, 2] // 14 timesteps, 2 features (flow, price)
+                }),
+                tf.layers.dropout({ rate: 0.2 }),
+                tf.layers.lstm({
+                    units: 32,
+                    returnSequences: false
+                }),
+                tf.layers.dropout({ rate: 0.2 }),
+                tf.layers.dense({ units: 16, activation: 'relu' }),
+                tf.layers.dense({ units: 1 }) // Predict price change
+            ]
+        });
+        
+        model.compile({
+            optimizer: tf.train.adam(0.001),
+            loss: 'meanSquaredError',
+            metrics: ['mae']
+        });
+        
+        log('✅ Model construit: LSTM(64) → LSTM(32) → Dense(16) → Output', 'ai');
+        
+        showProgress('Training...', 40);
+        
+        // Prepare tensors
+        const xTrain = tf.tensor3d(trainData.map(s => s.input));
+        const yTrain = tf.tensor2d(trainData.map(s => [s.output]));
+        
+        // Train
+        await model.fit(xTrain, yTrain, {
+            epochs: 50,
+            batchSize: 16,
+            validationSplit: 0.2,
+            callbacks: {
+                onEpochEnd: (epoch, logs) => {
+                    if (epoch % 10 === 0) {
+                        log('  Epoch ' + epoch + '/50 - loss: ' + logs.loss.toFixed(4) + ', val_loss: ' + logs.val_loss.toFixed(4), 'ai');
+                        showProgress('Training epoch ' + epoch + '/50...', 40 + (epoch / 50 * 40));
+                    }
+                }
+            }
+        });
+        
+        showProgress('Evaluating...', 85);
+        
+        // Evaluate
+        const xTest = tf.tensor3d(testData.map(s => s.input));
+        const yTest = tf.tensor2d(testData.map(s => [s.output]));
+        
+        const evalResult = model.evaluate(xTest, yTest);
+        const testLoss = await evalResult[0].data();
+        const testMAE = await evalResult[1].data();
+        
+        log('📊 Test Loss: ' + testLoss[0].toFixed(4) + ', MAE: ' + testMAE[0].toFixed(4), 'success');
+        
+        // Make prediction for next 7 days
+        const lastSequence = prepareLastSequence(globalData, 14);
+        const predTensor = model.predict(tf.tensor3d([lastSequence]));
+        const prediction = await predTensor.data();
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            const result = {
+                method: 'Neural Network (LSTM)',
+                prediction: prediction[0],
+                accuracy: 1 - testMAE[0] / 10, // Normalized accuracy
+                confidence: Math.min(95, (1 - testLoss[0]) * 100),
+                details: {
+                    architecture: 'LSTM(64) → Dropout(0.2) → LSTM(32) → Dropout(0.2) → Dense(16) → Output',
+                    epochs: 50,
+                    testLoss: testLoss[0],
+                    testMAE: testMAE[0],
+                    trainSamples: trainData.length,
+                    testSamples: testData.length
+                }
+            };
+            
+            analysisResults.neuralNetwork = result;
+            displayMethodResult(result, 'neural');
+            
+            log('✅ Neural Network complet!', 'success');
+            enableButton('btnNeural');
+            
+            // Cleanup
+            xTrain.dispose();
+            yTrain.dispose();
+            xTest.dispose();
+            yTest.dispose();
+            predTensor.dispose();
+            
+        }, 1000);
+        
+    } catch (e) {
+        hideProgress();
+        log('❌ Eroare Neural Network: ' + e.message, 'error');
+        enableButton('btnNeural');
+    }
+}
+
+function prepareSequenceData(data, inputDays, outputDays) {
+    const sequences = [];
+    
+    for (let i = inputDays; i < data.length - outputDays; i++) {
+        const inputSeq = [];
+        
+        // Normalize features
+        for (let j = i - inputDays; j < i; j++) {
+            inputSeq.push([
+                data[j].etf.netFlow / 1000, // Scale down
+                (data[j].price - 50000) / 50000 // Normalize around 50k
+            ]);
+        }
+        
+        const outputChange = ((data[i + outputDays].price - data[i].price) / data[i].price) * 100;
+        
+        sequences.push({
+            input: inputSeq,
+            output: outputChange
+        });
+    }
+    
+    return sequences;
+}
+
+function prepareLastSequence(data, inputDays) {
+    const sequence = [];
+    const start = data.length - inputDays;
+    
+    for (let i = start; i < data.length; i++) {
+        sequence.push([
+            data[i].etf.netFlow / 1000,
+            (data[i].price - 50000) / 50000
+        ]);
+    }
+    
+    return sequence;
+}
+
+// ============================================================================
+// ==================== METHOD 2: MULTIPLE REGRESSION =========================
+// ============================================================================
+
+async function runMultipleRegression() {
+    if (globalData.length < 50) {
+        alert('⚠️ Regression necesită minimum 50 de zile!');
+        return;
+    }
+    
+    log('📊 PORNIRE Multiple Regression Analysis...', 'ai');
+    disableButton('btnRegression');
+    
+    showProgress('Calculez regresii multiple...', 0);
+    
+    setTimeout(() => {
+        
+        // Prepare features și target
+        const features = [];
+        const target = [];
+        
+        for (let i = 7; i < globalData.length; i++) {
+            // Features: flux curent, lag-uri, volatilitate
+            const flow = globalData[i-7].etf.netFlow;
+            const flowLag1 = i > 8 ? globalData[i-8].etf.netFlow : flow;
+            const flowLag3 = i > 10 ? globalData[i-10].etf.netFlow : flow;
+            const avgFlow7 = calculateMean(globalData.slice(i-7, i).map(d => d.etf.netFlow));
+            const stdFlow7 = calculateStdDev(globalData.slice(i-7, i).map(d => d.etf.netFlow));
+            
+            features.push([
+                flow,
+                flowLag1,
+                flowLag3,
+                avgFlow7,
+                stdFlow7,
+                flow * flow, // Polynomial term
+                Math.log(Math.abs(flow) + 1) * Math.sign(flow) // Log term
+            ]);
+            
+            // Target: price change after 7 days
+            const priceChange = ((globalData[i].price - globalData[i-7].price) / globalData[i-7].price) * 100;
+            target.push(priceChange);
+        }
+        
+        log('📊 Features: ' + features.length + ' × ' + features[0].length, 'ai');
+        
+        showProgress('Linear Regression...', 25);
+        
+        // 1. Linear Regression
+        const linearModel = multipleLinearRegression(features, target);
+        log('  Linear R²: ' + linearModel.r2.toFixed(4), 'ai');
+        
+        showProgress('Polynomial Regression...', 50);
+        
+        // 2. Polynomial Regression (degree 2)
+        const polyFeatures = features.map(f => [
+            ...f,
+            f[0] * f[1], // Interaction terms
+            f[0] * f[3],
+            f[1] * f[3]
+        ]);
+        const polyModel = multipleLinearRegression(polyFeatures, target);
+        log('  Polynomial R²: ' + polyModel.r2.toFixed(4), 'ai');
+        
+        showProgress('Ridge Regression...', 75);
+        
+        // 3. Ridge Regression (with L2 regularization)
+        const ridgeModel = ridgeRegression(features, target, 0.1);
+        log('  Ridge R²: ' + ridgeModel.r2.toFixed(4), 'ai');
+        
+        showProgress('Making predictions...', 90);
+        
+        // Make prediction with latest data
+        const lastFeatures = [
+            globalData[globalData.length-1].etf.netFlow,
+            globalData[globalData.length-2].etf.netFlow,
+            globalData[globalData.length-4].etf.netFlow,
+            calculateMean(globalData.slice(-7).map(d => d.etf.netFlow)),
+            calculateStdDev(globalData.slice(-7).map(d => d.etf.netFlow)),
+            globalData[globalData.length-1].etf.netFlow ** 2,
+            Math.log(Math.abs(globalData[globalData.length-1].etf.netFlow) + 1) * Math.sign(globalData[globalData.length-1].etf.netFlow)
+        ];
+        
+        const linearPred = predictLinear(linearModel, lastFeatures);
+        const ridgePred = predictLinear(ridgeModel, lastFeatures);
+        
+        // Ensemble of regression models
+        const ensemblePred = (linearPred * 0.3 + ridgePred * 0.7);
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            const result = {
+                method: 'Multiple Regression',
+                prediction: ensemblePred,
+                accuracy: Math.max(linearModel.r2, polyModel.r2, ridgeModel.r2),
+                confidence: Math.max(linearModel.r2, ridgeModel.r2) * 100,
+                details: {
+                    linear: { r2: linearModel.r2, coefficients: linearModel.coefficients },
+                    polynomial: { r2: polyModel.r2, degree: 2 },
+                    ridge: { r2: ridgeModel.r2, lambda: 0.1 },
+                    features: ['Flow', 'Lag1', 'Lag3', 'Avg7d', 'Std7d', 'Flow²', 'Log(Flow)'],
+                    ensembleWeights: { linear: 0.3, ridge: 0.7 }
+                }
+            };
+            
+            analysisResults.regression = result;
+            displayMethodResult(result, 'regression');
+            
+            log('✅ Regression Analysis complet!', 'success');
+            enableButton('btnRegression');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function multipleLinearRegression(X, y) {
+    // Using normal equation: β = (X'X)^-1 X'y
+    const n = X.length;
+    const p = X[0].length;
+    
+    // Add intercept column
+    const X_with_intercept = X.map(row => [1, ...row]);
+    
+    // Convert to math.js matrices
+    const X_matrix = math.matrix(X_with_intercept);
+    const y_matrix = math.matrix(y);
+    
+    // Calculate: (X'X)^-1 X'y
+    const X_transpose = math.transpose(X_matrix);
+    const XtX = math.multiply(X_transpose, X_matrix);
+    const XtX_inv = math.inv(XtX);
+    const Xty = math.multiply(X_transpose, y_matrix);
+    const coefficients = math.multiply(XtX_inv, Xty);
+    
+    // Calculate R²
+    const y_pred = math.multiply(X_matrix, coefficients);
+    const ss_res = math.sum(math.map(math.subtract(y_matrix, y_pred), x => x * x));
+    const y_mean = math.mean(y);
+    const ss_tot = math.sum(math.map(y, yi => (yi - y_mean) ** 2));
+    const r2 = 1 - (ss_res / ss_tot);
+    
+    return {
+        coefficients: coefficients.toArray(),
+        r2: r2
+    };
+}
+
+function ridgeRegression(X, y, lambda) {
+    const n = X.length;
+    const p = X[0].length;
+    
+    const X_with_intercept = X.map(row => [1, ...row]);
+    const X_matrix = math.matrix(X_with_intercept);
+    const y_matrix = math.matrix(y);
+    
+    // β = (X'X + λI)^-1 X'y
+    const X_transpose = math.transpose(X_matrix);
+    const XtX = math.multiply(X_transpose, X_matrix);
+    
+    // Add λI
+    const identity = math.identity(p + 1);
+    const lambdaI = math.multiply(identity, lambda);
+    const XtX_plus_lambdaI = math.add(XtX, lambdaI);
+    
+    const XtX_inv = math.inv(XtX_plus_lambdaI);
+    const Xty = math.multiply(X_transpose, y_matrix);
+    const coefficients = math.multiply(XtX_inv, Xty);
+    
+    // Calculate R²
+    const y_pred = math.multiply(X_matrix, coefficients);
+    const ss_res = math.sum(math.map(math.subtract(y_matrix, y_pred), x => x * x));
+    const y_mean = math.mean(y);
+    const ss_tot = math.sum(math.map(y, yi => (yi - y_mean) ** 2));
+    const r2 = 1 - (ss_res / ss_tot);
+    
+    return {
+        coefficients: coefficients.toArray(),
+        r2: r2
+    };
+}
+
+function predictLinear(model, features) {
+    const x = [1, ...features]; // Add intercept
+    let prediction = 0;
+    for (let i = 0; i < x.length; i++) {
+        prediction += x[i] * model.coefficients[i];
+    }
+    return prediction;
+}
+
+// ============================================================================
+// ==================== METHOD 3: GRANGER CAUSALITY ===========================
+// ============================================================================
+
+async function runGrangerCausality() {
+    if (globalData.length < 100) {
+        alert('⚠️ Granger Causality necesită minimum 100 de zile!');
+        return;
+    }
+    
+    log('🔬 PORNIRE Granger Causality Test...', 'ai');
+    disableButton('btnGranger');
+    
+    showProgress('Testez cauzalitate Granger...', 0);
+    
+    setTimeout(() => {
+        
+        const flows = globalData.map(d => d.etf.netFlow);
+        const priceChanges = globalData.map(d => d.market.change24h);
+        
+        log('📊 Testez: ETF Flows → Price Changes', 'ai');
+        
+        showProgress('Testing lag 1...', 20);
+        
+        // Test multiple lags
+        const lags = [1, 3, 5, 7, 14];
+        const results = [];
+        
+        for (let lag of lags) {
+            showProgress('Testing lag ' + lag + '...', 20 + (lags.indexOf(lag) / lags.length * 60));
+            
+            // Restricted model: y_t = α + β1*y_{t-1} + ... + βp*y_{t-p} + ε
+            // Unrestricted model: y_t = α + β1*y_{t-1} + ... + γ1*x_{t-1} + ... + ε
+            
+            const restricted = fitARModel(priceChanges, lag);
+            const unrestricted = fitARXModel(priceChanges, flows, lag);
+            
+            // F-test
+            const n = priceChanges.length - lag;
+            const RSS_r = restricted.rss;
+            const RSS_u = unrestricted.rss;
+            const p = lag; // number of restrictions
+            
+            const F = ((RSS_r - RSS_u) / p) / (RSS_u / (n - 2*p));
+            
+            // Critical value F(p, n-2p) at α=0.05
+            const F_critical = 2.37; // Approximate for common cases
+            const pValue = 1 - jStat.centralF.cdf(F, p, n - 2*p);
+            
+            const significant = F > F_critical;
+            
+            results.push({
+                lag: lag,
+                F: F,
+                pValue: pValue,
+                significant: significant,
+                RSS_restricted: RSS_r,
+                RSS_unrestricted: RSS_u
+            });
+            
+            log('  Lag ' + lag + ': F=' + F.toFixed(3) + ', p=' + pValue.toFixed(4) + ' → ' + (significant ? 'CAUZALITATE' : 'nu semnificativ'), 'ai');
+        }
+        
+        showProgress('Interpretare rezultate...', 90);
+        
+        // Find best lag
+        const significantLags = results.filter(r => r.significant);
+        const bestLag = significantLags.length > 0 ? 
+            significantLags.reduce((best, curr) => curr.F > best.F ? curr : best) :
+            results[0];
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            // Make prediction based on causality
+            let prediction = 0;
+            if (significantLags.length > 0) {
+                // Use unrestricted model for prediction
+                const model = fitARXModel(priceChanges, flows, bestLag.lag);
+                prediction = predictARX(model, priceChanges, flows, bestLag.lag);
+            } else {
+                prediction = calculateMean(priceChanges.slice(-7));
+            }
+            
+            const result = {
+                method: 'Granger Causality',
+                prediction: prediction,
+                accuracy: significantLags.length / results.length,
+                confidence: bestLag.significant ? (1 - bestLag.pValue) * 100 : 50,
+                details: {
+                    bestLag: bestLag.lag,
+                    FStatistic: bestLag.F,
+                    pValue: bestLag.pValue,
+                    causalityDetected: bestLag.significant,
+                    significantLags: significantLags.map(r => r.lag),
+                    interpretation: bestLag.significant ?
+                        'ETF flows CAUZEAZĂ schimbări de preț cu lag de ' + bestLag.lag + ' zile' :
+                        'Nu s-a detectat cauzalitate Granger semnificativă',
+                    allLags: results
+                }
+            };
+            
+            analysisResults.granger = result;
+            displayMethodResult(result, 'granger');
+            
+            log('✅ Granger Causality complet!', 'success');
+            enableButton('btnGranger');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function fitARModel(y, p) {
+    // AR(p) model: y_t = α + β1*y_{t-1} + ... + βp*y_{t-p} + ε
+    const X = [];
+    const Y = [];
+    
+    for (let t = p; t < y.length; t++) {
+        const row = [1]; // intercept
+        for (let lag = 1; lag <= p; lag++) {
+            row.push(y[t - lag]);
+        }
+        X.push(row);
+        Y.push(y[t]);
+    }
+    
+    const model = multipleLinearRegression(X.map(r => r.slice(1)), Y);
+    
+    // Calculate RSS
+    let rss = 0;
+    for (let i = 0; i < X.length; i++) {
+        const pred = predictLinear(model, X[i].slice(1));
+        rss += (Y[i] - pred) ** 2;
+    }
+    
+    return { ...model, rss };
+}
+
+function fitARXModel(y, x, p) {
+    // ARX(p) model: y_t = α + β1*y_{t-1} + ... + γ1*x_{t-1} + ... + ε
+    const X = [];
+    const Y = [];
+    
+    for (let t = p; t < y.length; t++) {
+        const row = [1]; // intercept
+        for (let lag = 1; lag <= p; lag++) {
+            row.push(y[t - lag]);
+            row.push(x[t - lag]);
+        }
+        X.push(row);
+        Y.push(y[t]);
+    }
+    
+    const model = multipleLinearRegression(X.map(r => r.slice(1)), Y);
+    
+    // Calculate RSS
+    let rss = 0;
+    for (let i = 0; i < X.length; i++) {
+        const pred = predictLinear(model, X[i].slice(1));
+        rss += (Y[i] - pred) ** 2;
+    }
+    
+    return { ...model, rss };
+}
+
+function predictARX(model, y, x, p) {
+    const features = [1]; // intercept
+    for (let lag = 1; lag <= p; lag++) {
+        features.push(y[y.length - lag]);
+        features.push(x[x.length - lag]);
+    }
+    return predictLinear(model, features.slice(1));
+}
+
+// Simple F-distribution CDF (jStat alternative)
+const jStat = {
+    centralF: {
+        cdf: function(x, d1, d2) {
+            // Approximation of F-distribution CDF
+            // For simplicity, using beta distribution relationship
+            const z = (d1 * x) / (d1 * x + d2);
+            return incompleteBeta(z, d1/2, d2/2);
+        }
+    }
+};
+
+function incompleteBeta(x, a, b) {
+    // Simplified incomplete beta function
+    // For production, use proper numerical library
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    
+    // Simple approximation
+    let sum = 0;
+    const n = 100;
+    for (let i = 0; i <= n; i++) {
+        const xi = i / n;
+        sum += Math.pow(xi, a-1) * Math.pow(1-xi, b-1) / n;
+    }
+    
+    return sum * x;
+}
+
+// ============================================================================
+// ==================== METHOD 4: WAVELET ANALYSIS ============================
+// ============================================================================
+
+async function runWaveletAnalysis() {
+    if (globalData.length < 64) {
+        alert('⚠️ Wavelet Analysis necesită minimum 64 de zile (2^6)!');
+        return;
+    }
+    
+    log('🌊 PORNIRE Wavelet Analysis...', 'ai');
+    disableButton('btnWavelet');
+    
+    showProgress('Calculez transformare wavelet...', 0);
+    
+    setTimeout(() => {
+        
+        const flows = globalData.map(d => d.etf.netFlow);
+        const prices = globalData.map(d => d.price);
+        
+        log('📊 Aplicând Discrete Wavelet Transform (DWT)...', 'ai');
+        
+        showProgress('DWT pe flux ETF...', 25);
+        
+        // Apply DWT to flows
+        const flowsWT = discreteWaveletTransform(flows);
+        
+        showProgress('DWT pe preț...', 50);
+        
+        // Apply DWT to prices
+        const pricesWT = discreteWaveletTransform(prices);
+        
+        log('✅ DWT completă - ' + flowsWT.scales.length + ' scale', 'ai');
+        
+        showProgress('Analiză corelații multi-scale...', 75);
+        
+        // Analyze correlations at different scales
+        const scaleCorrelations = [];
+        
+        for (let i = 0; i < flowsWT.scales.length; i++) {
+            if (flowsWT.scales[i].length > 10 && pricesWT.scales[i].length > 10) {
+                const corr = calculateCrossCorrelation(
+                    flowsWT.scales[i],
+                    pricesWT.scales[i]
+                );
+                
+                scaleCorrelations.push({
+                    scale: i,
+                    period: Math.pow(2, i) + ' days',
+                    correlation: corr.maxCorr,
+                    lag: corr.maxLag
+                });
+                
+                log('  Scale ' + i + ' (' + Math.pow(2, i) + ' zile): r=' + corr.maxCorr.toFixed(3) + ' la lag=' + corr.maxLag, 'ai');
+            }
+        }
+        
+        showProgress('Reconstrucție și predicție...', 90);
+        
+        // Find dominant scale
+        const dominantScale = scaleCorrelations.reduce((best, curr) => 
+            Math.abs(curr.correlation) > Math.abs(best.correlation) ? curr : best
+        );
+        
+        log('🎯 Scală dominantă: ' + dominantScale.period + ' (r=' + dominantScale.correlation.toFixed(3) + ')', 'ai');
+        
+        // Reconstruct and predict
+        const reconstructed = inverseWaveletTransform(flowsWT);
+        const trend = flowsWT.scales[flowsWT.scales.length - 1]; // Lowest frequency = trend
+        
+        // Simple extrapolation of trend
+        const trendSlope = (trend[trend.length-1] - trend[trend.length-2]);
+        const predictedFlow = trend[trend.length-1] + trendSlope * 7;
+        
+        // Convert flow prediction to price change using correlation
+        const avgCorr = calculateMean(scaleCorrelations.map(s => s.correlation));
+        const prediction = predictedFlow * 0.003 * avgCorr; // Flow to price change
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            const result = {
+                method: 'Wavelet Analysis',
+                prediction: prediction,
+                accuracy: Math.abs(dominantScale.correlation),
+                confidence: Math.abs(dominantScale.correlation) * 100,
+                details: {
+                    waveletType: 'Haar',
+                    scales: flowsWT.scales.length,
+                    dominantScale: dominantScale,
+                    scaleCorrelations: scaleCorrelations,
+                    trendDirection: trendSlope > 0 ? 'Upward' : 'Downward',
+                    trendStrength: Math.abs(trendSlope),
+                    interpretation: 'Analiza multi-scale detectează pattern-uri la diferite orizonturi de timp'
+                }
+            };
+            
+            analysisResults.wavelet = result;
+            displayMethodResult(result, 'wavelet');
+            
+            log('✅ Wavelet Analysis complet!', 'success');
+            enableButton('btnWavelet');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function discreteWaveletTransform(signal) {
+    // Haar Wavelet DWT
+    const scales = [];
+    let current = [...signal];
+    
+    // Pad to power of 2
+    const targetLength = Math.pow(2, Math.ceil(Math.log2(current.length)));
+    while (current.length < targetLength) {
+        current.push(current[current.length - 1]);
+    }
+    
+    while (current.length >= 2) {
+        const approximation = [];
+        const detail = [];
+        
+        for (let i = 0; i < current.length; i += 2) {
+            const avg = (current[i] + current[i+1]) / 2;
+            const diff = (current[i] - current[i+1]) / 2;
+            approximation.push(avg);
+            detail.push(diff);
+        }
+        
+        scales.push(detail);
+        current = approximation;
+    }
+    
+    scales.push(current); // Final approximation (trend)
+    
+    return { scales, originalLength: signal.length };
+}
+
+function inverseWaveletTransform(wt) {
+    // Inverse Haar DWT
+    let current = [...wt.scales[wt.scales.length - 1]];
+    
+    for (let i = wt.scales.length - 2; i >= 0; i--) {
+        const detail = wt.scales[i];
+        const reconstructed = [];
+        
+        for (let j = 0; j < current.length; j++) {
+            reconstructed.push(current[j] + detail[j]);
+            reconstructed.push(current[j] - detail[j]);
+        }
+        
+        current = reconstructed;
+    }
+    
+    return current.slice(0, wt.originalLength);
+}
+
+function calculateCrossCorrelation(x, y) {
+    const maxLag = Math.min(10, Math.floor(x.length / 4));
+    let maxCorr = -Infinity;
+    let maxLagValue = 0;
+    
+    for (let lag = -maxLag; lag <= maxLag; lag++) {
+        let corr = 0;
+        let count = 0;
+        
+        for (let i = 0; i < x.length; i++) {
+            const j = i + lag;
+            if (j >= 0 && j < y.length) {
+                corr += (x[i] - calculateMean(x)) * (y[j] - calculateMean(y));
+                count++;
+            }
+        }
+        
+        if (count > 0) {
+            corr /= count;
+            corr /= (calculateStdDev(x) * calculateStdDev(y));
+            
+            if (Math.abs(corr) > Math.abs(maxCorr)) {
+                maxCorr = corr;
+                maxLagValue = lag;
+            }
+        }
+    }
+    
+    return { maxCorr, maxLag: maxLagValue };
+}
+
+// ============================================================================
+// ==================== METHOD 5: VAR MODEL ===================================
+// ============================================================================
+
+async function runVectorAutoregression() {
+    if (globalData.length < 100) {
+        alert('⚠️ VAR Model necesită minimum 100 de zile!');
+        return;
+    }
+    
+    log('📈 PORNIRE Vector Autoregression (VAR)...', 'ai');
+    disableButton('btnVAR');
+    
+    showProgress('Construiesc model VAR...', 0);
+    
+    setTimeout(() => {
+        
+        // Prepare bivariate time series: [flows, price_changes]
+        const flows = globalData.map(d => d.etf.netFlow);
+        const changes = globalData.map(d => d.market.change24h);
+        
+        log('📊 Time series: Flows × Price Changes', 'ai');
+        
+        showProgress('Estimare parametri...', 25);
+        
+        // VAR(p) model: 
+        // y_t = A1*y_{t-1} + A2*y_{t-2} + ... + Ap*y_{t-p} + ε_t
+        // where y_t = [flow_t, change_t]'
+        
+        const p = 7; // lag order
+        const Y = [];
+        const X = [];
+        
+        for (let t = p; t < flows.length; t++) {
+            Y.push([flows[t], changes[t]]);
+            
+            const row = [];
+            for (let lag = 1; lag <= p; lag++) {
+                row.push(flows[t - lag]);
+                row.push(changes[t - lag]);
+            }
+            X.push(row);
+        }
+        
+        log('  Observații: ' + Y.length + ', Lag order: ' + p, 'ai');
+        
+        showProgress('Least squares estimation...', 50);
+        
+        // Estimate VAR coefficients using OLS for each equation
+        const flowEquation = multipleLinearRegression(X, Y.map(y => y[0]));
+        const changeEquation = multipleLinearRegression(X, Y.map(y => y[1]));
+        
+        log('  Flow equation R²: ' + flowEquation.r2.toFixed(4), 'ai');
+        log('  Change equation R²: ' + changeEquation.r2.toFixed(4), 'ai');
+        
+        showProgress('Impulse Response Functions...', 75);
+        
+        // Calculate Impulse Response Function
+        // IRF shows response of price changes to a shock in ETF flows
+        const irf = calculateIRF(flowEquation, changeEquation, p, 14); // 14 periods ahead
+        
+        log('  IRF calculat pentru 14 perioade', 'ai');
+        
+        showProgress('Forecast...', 90);
+        
+        // Forecast next period
+        const lastObs = [];
+        for (let lag = 1; lag <= p; lag++) {
+            lastObs.push(flows[flows.length - lag]);
+            lastObs.push(changes[changes.length - lag]);
+        }
+        
+        const forecastFlow = predictLinear(flowEquation, lastObs);
+        const forecastChange = predictLinear(changeEquation, lastObs);
+        
+        // Multi-step forecast (7 days)
+        let cumulativeChange = forecastChange;
+        for (let step = 2; step <= 7; step++) {
+            // Update lastObs with forecast
+            const newObs = [forecastFlow, cumulativeChange, ...lastObs.slice(0, -2)];
+            const nextChange = predictLinear(changeEquation, newObs);
+            cumulativeChange += nextChange;
+        }
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            const result = {
+                method: 'VAR Model',
+                prediction: cumulativeChange,
+                accuracy: (flowEquation.r2 + changeEquation.r2) / 2,
+                confidence: ((flowEquation.r2 + changeEquation.r2) / 2) * 100,
+                details: {
+                    lagOrder: p,
+                    flowEquation: {
+                        r2: flowEquation.r2,
+                        coefficients: flowEquation.coefficients.length
+                    },
+                    changeEquation: {
+                        r2: changeEquation.r2,
+                        coefficients: changeEquation.coefficients.length
+                    },
+                    impulseResponse: irf,
+                    interpretation: 'VAR modelează interdependența dinamică între fluxuri ETF și prețuri',
+                    forecastHorizon: '7 zile'
+                }
+            };
+            
+            analysisResults.var = result;
+            displayMethodResult(result, 'regression'); // Same style as regression
+            
+            log('✅ VAR Model complet!', 'success');
+            enableButton('btnVAR');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function calculateIRF(flowEq, changeEq, p, horizon) {
+    // Simplified IRF calculation
+    // Shows cumulative response of price changes to 1 std dev shock in flows
+    
+    const irf = [0]; // Period 0
+    let shock = 1.0; // 1 std dev shock
+    
+    for (let h = 1; h <= horizon; h++) {
+        // Response attenuates over time
+        const response = shock * changeEq.coefficients[1] * Math.pow(0.8, h);
+        irf.push(irf[h-1] + response);
+    }
+    
+    return irf;
+}
+
+// ============================================================================
+// ==================== METHOD 6: COPULA ANALYSIS =============================
+// ============================================================================
+
+async function runCopulaAnalysis() {
+    if (globalData.length < 100) {
+        alert('⚠️ Copula Analysis necesită minimum 100 de zile!');
+        return;
+    }
+    
+    log('🔗 PORNIRE Copula Analysis...', 'ai');
+    disableButton('btnCopula');
+    
+    showProgress('Calculez dependență non-lineară...', 0);
+    
+    setTimeout(() => {
+        
+        const flows = globalData.map(d => d.etf.netFlow);
+        const changes = globalData.slice(7).map((d, i) => 
+            ((d.price - globalData[i].price) / globalData[i].price) * 100
+        );
+        
+        log('📊 Analizez dependență: ETF Flows × Price Changes (lag 7)', 'ai');
+        
+        showProgress('Transformare în ranguri...', 25);
+        
+        // Transform to ranks (empirical CDFs)
+        const flowRanks = toRanks(flows.slice(0, changes.length));
+        const changeRanks = toRanks(changes);
+        
+        // Normalize to [0,1]
+        const u = flowRanks.map(r => r / (flowRanks.length + 1));
+        const v = changeRanks.map(r => r / (changeRanks.length + 1));
+        
+        log('✅ Transformare în pseudo-observații uniformă', 'ai');
+        
+        showProgress('Estimare parametri copula...', 50);
+        
+        // Fit Gaussian Copula
+        const gaussianCorr = estimateGaussianCopula(u, v);
+        
+        // Fit Student-t Copula  
+        const tCopula = estimateStudentCopula(u, v);
+        
+        // Fit Clayton Copula (for lower tail dependence)
+        const claytonTheta = estimateClaytonCopula(u, v);
+        
+        log('  Gaussian ρ: ' + gaussianCorr.toFixed(4), 'ai');
+        log('  Student-t ρ: ' + tCopula.rho.toFixed(4) + ', ν: ' + tCopula.nu.toFixed(2), 'ai');
+        log('  Clayton θ: ' + claytonTheta.toFixed(4), 'ai');
+        
+        showProgress('Analiză tail dependence...', 75);
+        
+        // Calculate tail dependence coefficients
+        const lowerTail = calculateLowerTailDependence(u, v);
+        const upperTail = calculateUpperTailDependence(u, v);
+        
+        log('  Lower tail λ_L: ' + lowerTail.toFixed(4), 'ai');
+        log('  Upper tail λ_U: ' + upperTail.toFixed(4), 'ai');
+        
+        showProgress('Predicție bazată pe copula...', 90);
+        
+        // Prediction based on current flow quantile
+        const lastFlow = flows[flows.length - 1];
+        const flowQuantile = (toRanks([lastFlow, ...flows])[0] - 1) / flows.length;
+        
+        // Use copula to predict price change quantile
+        const predictedQuantile = gaussianCorr > 0 ? 
+            inverseNormalCDF(normalCDF(inverseNormalCDF(flowQuantile)) * gaussianCorr) :
+            flowQuantile;
+        
+        // Convert quantile back to price change
+        const sortedChanges = [...changes].sort((a, b) => a - b);
+        const quantileIndex = Math.floor(predictedQuantile * sortedChanges.length);
+        const prediction = sortedChanges[quantileIndex] || 0;
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            const result = {
+                method: 'Copula Analysis',
+                prediction: prediction,
+                accuracy: Math.abs(gaussianCorr),
+                confidence: Math.abs(gaussianCorr) * 100,
+                details: {
+                    gaussian: { correlation: gaussianCorr },
+                    studentT: { correlation: tCopula.rho, degreesOfFreedom: tCopula.nu },
+                    clayton: { theta: claytonTheta },
+                    tailDependence: {
+                        lower: lowerTail,
+                        upper: upperTail,
+                        interpretation: lowerTail > 0.1 ? 
+                            'Dependență semnificativă în extreme negative (crash-uri)' :
+                            'Dependență redusă în extreme'
+                    },
+                    interpretation: 'Copula captează dependența non-lineară și asimetrică între variabile',
+                    bestCopula: Math.abs(gaussianCorr) > Math.abs(tCopula.rho) ? 'Gaussian' : 'Student-t'
+                }
+            };
+            
+            analysisResults.copula = result;
+            displayMethodResult(result, 'wavelet'); // Similar color scheme
+            
+            log('✅ Copula Analysis complet!', 'success');
+            enableButton('btnCopula');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function toRanks(data) {
+    const indexed = data.map((v, i) => ({ value: v, index: i }));
+    indexed.sort((a, b) => a.value - b.value);
+    
+    const ranks = new Array(data.length);
+    for (let i = 0; i < indexed.length; i++) {
+        ranks[indexed[i].index] = i + 1;
+    }
+    return ranks;
+}
+
+function estimateGaussianCopula(u, v) {
+    // Transform to normal scores
+    const x = u.map(ui => inverseNormalCDF(ui));
+    const y = v.map(vi => inverseNormalCDF(vi));
+    
+    // Calculate correlation
+    return calculatePearsonCorrelation(x, y);
+}
+
+function estimateStudentCopula(u, v) {
+    // Similar to Gaussian but with t-distribution
+    const rho = estimateGaussianCopula(u, v);
+    const nu = 5; // Assume 5 degrees of freedom (typical)
+    
+    return { rho, nu };
+}
+
+function estimateClaytonCopula(u, v) {
+    // Method of moments estimator for Clayton copula
+    // θ = 2τ / (1 - τ) where τ is Kendall's tau
+    
+    const tau = calculateKendallTau(u, v);
+    const theta = (2 * tau) / (1 - tau);
+    
+    return Math.max(0, theta); // Clayton θ >= 0
+}
+
+function calculateKendallTau(u, v) {
+    let concordant = 0;
+    let discordant = 0;
+    
+    for (let i = 0; i < u.length; i++) {
+        for (let j = i + 1; j < u.length; j++) {
+            const du = u[j] - u[i];
+            const dv = v[j] - v[i];
+            
+            if (du * dv > 0) concordant++;
+            else if (du * dv < 0) discordant++;
+        }
+    }
+    
+    const n = u.length;
+    return (concordant - discordant) / (n * (n - 1) / 2);
+}
+
+function calculateLowerTailDependence(u, v) {
+    // λ_L = lim_{q→0} P(V ≤ q | U ≤ q)
+    const q = 0.05; // 5th percentile
+    
+    let countU = 0;
+    let countBoth = 0;
+    
+    for (let i = 0; i < u.length; i++) {
+        if (u[i] <= q) {
+            countU++;
+            if (v[i] <= q) countBoth++;
+        }
+    }
+    
+    return countU > 0 ? countBoth / countU : 0;
+}
+
+function calculateUpperTailDependence(u, v) {
+    // λ_U = lim_{q→1} P(V > q | U > q)
+    const q = 0.95; // 95th percentile
+    
+    let countU = 0;
+    let countBoth = 0;
+    
+    for (let i = 0; i < u.length; i++) {
+        if (u[i] >= q) {
+            countU++;
+            if (v[i] >= q) countBoth++;
+        }
+    }
+    
+    return countU > 0 ? countBoth / countU : 0;
+}
+
+function normalCDF(x) {
+    // Standard normal CDF approximation
+    const t = 1 / (1 + 0.2316419 * Math.abs(x));
+    const d = 0.3989423 * Math.exp(-x * x / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    
+    return x > 0 ? 1 - p : p;
+}
+
+function inverseNormalCDF(p) {
+    // Approximation of inverse normal CDF (probit function)
+    if (p <= 0) return -Infinity;
+    if (p >= 1) return Infinity;
+    
+    // Beasley-Springer-Moro algorithm
+    const a = [2.50662823884, -18.61500062529, 41.39119773534, -25.44106049637];
+    const b = [-8.47351093090, 23.08336743743, -21.06224101826, 3.13082909833];
+    const c = [0.3374754822726147, 0.9761690190917186, 0.1607979714918209, 
+               0.0276438810333863, 0.0038405729373609, 0.0003951896511919,
+               0.0000321767881768, 0.0000002888167364, 0.0000003960315187];
+    
+    const q = p - 0.5;
+    
+    if (Math.abs(q) <= 0.42) {
+        const r = q * q;
+        return q * (((a[3] * r + a[2]) * r + a[1]) * r + a[0]) /
+                   ((((b[3] * r + b[2]) * r + b[1]) * r + b[0]) * r + 1);
+    } else {
+        let r = p < 0.5 ? p : 1 - p;
+        r = Math.sqrt(-Math.log(r));
+        
+        const x = (((((((c[8] * r + c[7]) * r + c[6]) * r + c[5]) * r + c[4]) * r + c[3]) * r + c[2]) * r + c[1]) * r + c[0];
+        
+        return p < 0.5 ? -x : x;
+    }
+}
+
+// ============================================================================
+// ==================== RUN ALL METHODS & ENSEMBLE ============================
+// ============================================================================
+
+async function runAllMethods() {
+    if (globalData.length < 100) {
+        alert('⚠️ Pentru analiză completă, necesit minimum 100 de zile!');
+        return;
+    }
+    
+    log('🚀 PORNIRE TOATE METODELE...', 'success');
+    
+    // Clear previous results
+    analysisResults = {};
+    document.getElementById('resultsContainer').innerHTML = '';
+    
+    // Run all methods sequentially
+    await runNeuralNetwork();
+    await sleep(2000);
+    
+    await runMultipleRegression();
+    await sleep(2000);
+    
+    await runGrangerCausality();
+    await sleep(2000);
+    
+    await runWaveletAnalysis();
+    await sleep(2000);
+    
+    await runVectorAutoregression();
+    await sleep(2000);
+    
+    await runCopulaAnalysis();
+    await sleep(2000);
+    
+    // Calculate ensemble prediction
+    log('🎯 Calculez predicție ensemble...', 'ai');
+    calculateEnsemblePrediction();
+}
+
+function calculateEnsemblePrediction() {
+    showProgress('Calculez ensemble...', 0);
+    
+    setTimeout(() => {
+        const methods = Object.values(analysisResults);
+        
+        if (methods.length === 0) {
+            log('⚠️ Nicio metodă nu a fost rulată!', 'warning');
+            hideProgress();
+            return;
+        }
+        
+        log('📊 Combinez ' + methods.length + ' metode...', 'ai');
+        
+        showProgress('Calculez weights...', 30);
+        
+        // Calculate weights based on accuracy
+        const totalAccuracy = methods.reduce((sum, m) => sum + m.accuracy, 0);
+        const weights = methods.map(m => m.accuracy / totalAccuracy);
+        
+        showProgress('Weighted average...', 60);
+        
+        // Weighted ensemble prediction
+        let ensemblePred = 0;
+        let totalConf = 0;
+        
+        methods.forEach((method, i) => {
+            ensemblePred += method.prediction * weights[i];
+            totalConf += method.confidence * weights[i];
+        });
+        
+        showProgress('Generez recomandări...', 90);
+        
+        // Calculate additional metrics
+        const avgFlow = calculateMean(globalData.slice(-7).map(d => d.etf.netFlow));
+        const flowVolatility = calculateStdDev(globalData.slice(-30).map(d => d.etf.netFlow));
+        
+        // Recommended flow for +5% increase
+        const targetChange = 5;
+        const recommendedFlow = targetChange / 0.003; // Inverse of typical impact
+        
+        // Bullish probability
+        const positiveCount = methods.filter(m => m.prediction > 0).length;
+        const bullishProb = (positiveCount / methods.length) * 100;
+        
+        showProgress('Complete!', 100);
+        
+        setTimeout(() => {
+            hideProgress();
+            
+            // Display ensemble results
+            displayEnsembleResults({
+                prediction: ensemblePred,
+                confidence: totalConf,
+                methods: methods,
+                weights: weights,
+                recommendedFlow: recommendedFlow,
+                bullishProb: bullishProb
+            });
+            
+            log('✅ ENSEMBLE PREDICTION COMPLET!', 'success');
+            log('📊 Predicție finală: ' + (ensemblePred > 0 ? '+' : '') + ensemblePred.toFixed(2) + '%', 'success');
+            
+        }, 500);
+        
+    }, 100);
+}
+
+function displayEnsembleResults(ensemble) {
+    document.getElementById('ensembleCard').style.display = 'block';
+    
+    const pred = ensemble.prediction;
+    const predText = (pred > 0 ? '+' : '') + pred.toFixed(2) + '%';
+    
+    document.getElementById('ensemblePrediction').textContent = predText;
+    document.getElementById('ensemblePrediction').style.color = pred > 0 ? '#22c55e' : '#ef4444';
+    
+    const direction = pred > 2 ? '🚀 BULLISH' : pred < -2 ? '📉 BEARISH' : '↔️ LATERAL';
+    document.getElementById('ensembleDirection').textContent = direction;
+    
+    const confText = 'Confidence: ' + ensemble.confidence.toFixed(1) + '%';
+    document.getElementById('ensembleConfidence').textContent = confText;
+    
+    const confFill = document.getElementById('ensembleConfidenceFill');
+    confFill.style.width = ensemble.confidence + '%';
+    confFill.textContent = ensemble.confidence.toFixed(0) + '%';
+    
+    document.getElementById('recommendedFlowUp').textContent = '$' + ensemble.recommendedFlow.toFixed(0) + 'M';
+    document.getElementById('bullishProb').textContent = ensemble.bullishProb.toFixed(0) + '%';
+    
+    // Fill contribution table
+    const tbody = document.getElementById('contributionBody');
+    tbody.innerHTML = '';
+    
+    ensemble.methods.forEach((method, i) => {
+        const row = tbody.insertRow();
+        const predVal = method.prediction;
+        const contribution = predVal * ensemble.weights[i];
+        
+        row.innerHTML = `
+            <td><strong>${method.method}</strong></td>
+            <td style="color: ${predVal > 0 ? '#22c55e' : '#ef4444'}">${(predVal > 0 ? '+' : '')}${predVal.toFixed(2)}%</td>
+            <td><span class="badge badge-info">${(method.accuracy * 100).toFixed(1)}%</span></td>
+            <td>${(ensemble.weights[i] * 100).toFixed(1)}%</td>
+            <td style="color: ${contribution > 0 ? '#22c55e' : '#ef4444'}">${(contribution > 0 ? '+' : '')}${contribution.toFixed(2)}%</td>
+        `;
+    });
+    
+    document.getElementById('ensembleCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================================
+// ==================== DISPLAY RESULTS =======================================
+// ============================================================================
+
+function displayMethodResult(result, styleClass) {
+    const container = document.getElementById('resultsContainer');
+    
+    const panel = document.createElement('div');
+    panel.className = 'method-panel ' + styleClass;
+    
+    const pred = result.prediction;
+    const predText = (pred > 0 ? '+' : '') + pred.toFixed(2) + '%';
+    const predColor = pred > 0 ? '#22c55e' : '#ef4444';
+    
+    let html = `
+        <div class="method-title">
+            ${getMethodIcon(result.method)} ${result.method}
+            <span class="badge badge-ai" style="margin-left: auto;">${(result.accuracy * 100).toFixed(1)}% Acuratețe</span>
+        </div>
+        
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <div class="metric-card">
+                <div class="metric-title">Predicție Schimbare Preț (7 zile)</div>
+                <div class="metric-value" style="color: ${predColor}">${predText}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Confidence Level</div>
+                <div class="metric-value">${result.confidence.toFixed(1)}%</div>
+            </div>
+        </div>
+        
+        <div class="alert alert-info">
+            <strong>📋 Detalii Metodă:</strong><br>
+    `;
+    
+    // Add method-specific details
+    if (result.details) {
+        for (const [key, value] of Object.entries(result.details)) {
+            if (typeof value === 'object' && !Array.isArray(value)) {
+                html += `<br><strong>${formatKey(key)}:</strong><br>`;
+                for (const [k, v] of Object.entries(value)) {
+                    if (typeof v !== 'object') {
+                        html += `  • ${formatKey(k)}: ${formatValue(v)}<br>`;
+                    }
+                }
+            } else if (!Array.isArray(value)) {
+                html += `<strong>${formatKey(key)}:</strong> ${formatValue(value)}<br>`;
+            }
+        }
+    }
+    
+    html += `
+        </div>
+    `;
+    
+    panel.innerHTML = html;
+    container.appendChild(panel);
+    
+    // Scroll to view
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function getMethodIcon(method) {
+    if (method.includes('Neural')) return '🧠';
+    if (method.includes('Regression')) return '📊';
+    if (method.includes('Granger')) return '🔬';
+    if (method.includes('Wavelet')) return '🌊';
+    if (method.includes('VAR')) return '📈';
+    if (method.includes('Copula')) return '🔗';
+    return '📊';
+}
+
+function formatKey(key) {
+    return key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+}
+
+function formatValue(value) {
+    if (typeof value === 'number') {
+        return value.toFixed(4);
+    }
+    return value;
+}
+
+// ============================================================================
+// ==================== UTILITY FUNCTIONS =====================================
+// ============================================================================
+
+function calculateMean(arr) {
+    return arr.reduce((sum, val) => sum + val, 0) / arr.length;
+}
+
+function calculateStdDev(arr) {
+    const mean = calculateMean(arr);
+    const squareDiffs = arr.map(val => Math.pow(val - mean, 2));
+    const variance = calculateMean(squareDiffs);
+    return Math.sqrt(variance);
+}
+
+function calculateSkewness(arr) {
+    const mean = calculateMean(arr);
+    const std = calculateStdDev(arr);
+    const n = arr.length;
+    
+    const sum = arr.reduce((acc, val) => acc + Math.pow((val - mean) / std, 3), 0);
+    return (n / ((n - 1) * (n - 2))) * sum;
+}
+
+function calculateKurtosis(arr) {
+    const mean = calculateMean(arr);
+    const std = calculateStdDev(arr);
+    const n = arr.length;
+    
+    const sum = arr.reduce((acc, val) => acc + Math.pow((val - mean) / std, 4), 0);
+    return ((n * (n + 1)) / ((n - 1) * (n - 2) * (n - 3))) * sum - 
+           (3 * Math.pow(n - 1, 2)) / ((n - 2) * (n - 3));
+}
+
+function calculatePearsonCorrelation(x, y) {
+    const n = Math.min(x.length, y.length);
+    const xSlice = x.slice(0, n);
+    const ySlice = y.slice(0, n);
+    
+    const meanX = calculateMean(xSlice);
+    const meanY = calculateMean(ySlice);
+    
+    let numerator = 0;
+    let sumXSquare = 0;
+    let sumYSquare = 0;
+    
+    for (let i = 0; i < n; i++) {
+        const dx = xSlice[i] - meanX;
+        const dy = ySlice[i] - meanY;
+        numerator += dx * dy;
+        sumXSquare += dx * dx;
+        sumYSquare += dy * dy;
+    }
+    
+    const denominator = Math.sqrt(sumXSquare * sumYSquare);
+    return denominator === 0 ? 0 : numerator / denominator;
+}
+
+function getCorrelationStrength(corr) {
+    const abs = Math.abs(corr);
+    if (abs >= 0.7) return 'FOARTE PUTERNIC';
+    if (abs >= 0.5) return 'PUTERNIC';
+    if (abs >= 0.3) return 'MODERAT';
+    return 'SLAB';
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ============================================================================
+// ==================== UI HELPERS ============================================
+// ============================================================================
+
+function showProgress(message, percent) {
+    // Create or update progress bar
+    let progressDiv = document.getElementById('globalProgress');
+    
+    if (!progressDiv) {
+        progressDiv = document.createElement('div');
+        progressDiv.id = 'globalProgress';
+        progressDiv.className = 'progress-container';
+        progressDiv.style.position = 'fixed';
+        progressDiv.style.top = '20px';
+        progressDiv.style.left = '50%';
+        progressDiv.style.transform = 'translateX(-50%)';
+        progressDiv.style.width = '500px';
+        progressDiv.style.zIndex = '9999';
+        progressDiv.style.background = 'rgba(0,0,0,0.9)';
+        progressDiv.style.padding = '20px';
+        progressDiv.style.borderRadius = '12px';
+        progressDiv.style.boxShadow = '0 8px 32px rgba(139, 92, 246, 0.5)';
+        
+        progressDiv.innerHTML = `
+            <div id="progressMessage" style="margin-bottom: 10px; text-align: center; color: #a5b4fc;"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+        `;
+        
+        document.body.appendChild(progressDiv);
+    }
+    
+    document.getElementById('progressMessage').textContent = message;
+    document.getElementById('progressFill').style.width = percent + '%';
+    document.getElementById('progressFill').textContent = percent + '%';
+}
+
+function hideProgress() {
+    const progressDiv = document.getElementById('globalProgress');
+    if (progressDiv) {
+        progressDiv.remove();
+    }
+}
+
+function disableButton(btnId) {
+    document.getElementById(btnId).disabled = true;
+}
+
+function enableButton(btnId) {
+    document.getElementById(btnId).disabled = false;
+}
+
+function log(message, type = 'info') {
+    const container = document.getElementById('logContainer');
+    const entry = document.createElement('div');
+    
+    const className = 'log-entry' + 
+        (type === 'error' ? ' log-error' : 
+         type === 'warning' ? ' log-warning' : 
+         type === 'success' ? ' log-success' :
+         type === 'ai' ? ' log-ai' : '');
+    
+    entry.className = className;
+    entry.textContent = '[' + new Date().toLocaleTimeString() + '] ' + message;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+}
+
+// ============================================================================
+// ==================== EXPORT & ACTIONS ======================================
+// ============================================================================
+
+function exportResults() {
+    if (Object.keys(analysisResults).length === 0) {
+        alert('⚠️ Nu există rezultate de exportat!');
+        return;
+    }
+    
+    const exportData = {
+        timestamp: new Date().toISOString(),
+        dataPoints: globalData.length,
+        results: analysisResults,
+        summary: {
+            methods: Object.keys(analysisResults).length,
+            avgPrediction: calculateMean(Object.values(analysisResults).map(r => r.prediction)),
+            avgConfidence: calculateMean(Object.values(analysisResults).map(r => r.confidence))
+        }
+    };
+    
+    const json = JSON.stringify(exportData, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'etf_ai_analysis_' + new Date().toISOString().split('T')[0] + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    log('💾 Rezultate exportate', 'success');
+}
+
+function exportReport() {
+    alert('📄 Funcția de export PDF va fi implementată în versiunea viitoare.\n\nÎn prezent, poți exporta rezultatele ca JSON.');
+}
+
+function compareModels() {
+    if (Object.keys(analysisResults).length < 2) {
+        alert('⚠️ Rulează mai multe metode pentru comparație!');
+        return;
+    }
+    
+    let msg = '⚖️ COMPARARE MODELE\n\n';
+    
+    const methods = Object.values(analysisResults).sort((a, b) => b.accuracy - a.accuracy);
+    
+    methods.forEach((method, i) => {
+        msg += (i + 1) + '. ' + method.method + '\n';
+        msg += '   Predicție: ' + (method.prediction > 0 ? '+' : '') + method.prediction.toFixed(2) + '%\n';
+        msg += '   Acuratețe: ' + (method.accuracy * 100).toFixed(1) + '%\n';
+        msg += '   Confidence: ' + method.confidence.toFixed(1) + '%\n\n';
+    });
+    
+    alert(msg);
+}
+
+function clearAll() {
+    if (!confirm('⚠️ Ștergi toate datele și rezultatele?')) return;
+    
+    globalData = [];
+    analysisResults = {};
+    
+    document.getElementById('resultsContainer').innerHTML = '';
+    document.getElementById('ensembleCard').style.display = 'none';
+    document.getElementById('chartsCard').style.display = 'none';
+    
+    updateStats();
+    
+    log('🗑️ Date și rezultate șterse', 'warning');
+}
+
+// ============================================================================
+// ==================== INITIALIZATION ========================================
+// ============================================================================
+
+window.addEventListener('load', function() {
+    log('🚀 ETF AI Predictor v4.0 inițializat', 'success');
+    log('🧠 TensorFlow.js ready', 'ai');
+    log('📊 Math.js ready', 'ai');
+    log('📈 Plotly.js ready', 'ai');
+    log('✅ Toate sistemele operaționale', 'success');
+    log('', 'info');
+    log('💡 Începe prin a încărca date sau genera mock data', 'info');
+});
+
+console.log('%c🤖 ETF AI Predictor v4.0 ', 'background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; font-size: 20px; padding: 10px; border-radius: 5px;');
+console.log('%cAdvanced AI/ML Analysis System Loaded Successfully', 'color: #22c55e; font-size: 14px;');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,46 @@
+Script: /root/daily-error-report.sh
+Rapoarte: /root/error-reports/error-report-YYYY-MM-DD.txt
+Cron: Rulează automat zilnic la 23:55
+
+🎯 COMENZI ESENȚIALE:
+📊 Verificare Boți:
+bashpm2 list                    # Status toți boții
+pm2 logs                    # Log-uri live toate
+pm2 logs trading-bot        # Log-uri SOL
+pm2 logs bot-eth            # Log-uri ETH
+pm2 logs bot-btc            # Log-uri BTC
+pm2 monit                   # Monitorizare vizuală (Ctrl+C exit)
+
+🔄 Restart Boți:
+bashpm2 restart all             # Restart toți
+pm2 restart trading-bot     # Restart SOL
+pm2 restart bot-eth         # Restart ETH
+pm2 restart bot-btc         # Restart BTC
+💾 Resurse Server:
+bashfree -h                     # Verifică RAM
+df -h                       # Verifică disk
+top                         # CPU & procese (q = exit)
+
+📋 Rapoarte Erori:
+bash/root/daily-error-report.sh                           # Generează raport acum
+cat /root/error-reports/error-report-$(date +%Y-%m-%d).txt  # Vezi raport azi
+ls /root/error-reports/    
+/root/check-full-history.sh                           # Toate rapoartele
+/root/check-full-history.sh > /root/error-reports/full-check-$(date +%Y-%m-%d_%H-%M).txt
+cat /root/error-reports/full-check-$(date +%Y-%m-%d_%H-%M).txt
+
+🔧 Modificare Parametri:
+bashnano /root/trading-bot/index.html  # Editează SOL
+nano /root/trading-bot/index-eth.html  # Editează ETH
+nano /root/trading-bot/index-btc.html  # Editează BTC
+# După edit: pm2 restart [bot-name]
+
+🌐 IP & Accesare:
+bashcurl -4 icanhazip.com       # Află IP
+# Browser: http://IP:8000 (SOL), :8001 (ETH), :8002 (BTC)
+⚙️ Sistem:
+systemctl status pm2-root
+crontab -l                  # Vezi taskuri programate
+cat /var/log/ram-alerts.log # Vezi alerte RAM
+
+parola VNC: SOL4h_live

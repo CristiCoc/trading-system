@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Backtest Bot - Advanced Optimizer with Trailing Stop</title>
+    <meta charset="utf-8">
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #0c0e15;
+            color: #d1d4dc;
+            overflow: hidden;
+        }
+        .header {
+            background: #131722;
+            padding: 8px 15px;
+            border-bottom: 1px solid #2a2e39;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 50px;
+        }
+        .header h1 {
+            font-size: 16px;
+            font-weight: 500;
+            color: #f0b90b;
+        }
+        .pair-selector select {
+            background: #1e222d;
+            border: 1px solid #2a2e39;
+            color: #d1d4dc;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            height: calc(100vh - 50px);
+            gap: 1px;
+            background: #2a2e39;
+        }
+        .chart-wrapper {
+            display: flex;
+            flex-direction: column;
+            background: #0c0e15;
+        }
+        #mainChart {
+            flex: 3;
+            background: #131722;
+        }
+        #rsiChart {
+            flex: 1;
+            background: #131722;
+            border-top: 1px solid #2a2e39;
+        }
+        .sidebar {
+            background: #131722;
+            padding: 10px;
+            overflow-y: auto;
+            font-size: 11px;
+        }
+        .params-display {
+            background: #1e222d;
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            border: 1px solid #f0b90b;
+            transition: all 0.3s ease;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); box-shadow: 0 0 20px rgba(22, 163, 74, 0.5); }
+        }
+        .params-display h3 {
+            color: #f0b90b;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+        .param-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 10px;
+            color: #848e9c;
+        }
+        .param-row .value {
+            color: #d1d4dc;
+            font-weight: 500;
+        }
+        .results {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border: 2px solid #f0b90b;
+        }
+        .results h3 {
+            color: #f0b90b;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #2a2e39;
+        }
+        .result-label {
+            color: #848e9c;
+        }
+        .result-value {
+            color: #d1d4dc;
+            font-weight: 600;
+        }
+        .positive { color: #16a34a !important; }
+        .negative { color: #dc2626 !important; }
+        .neutral { color: #f0b90b !important; }
+        .btn {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11px;
+            transition: all 0.3s;
+            color: white;
+            margin-bottom: 8px;
+            width: 100%;
+        }
+        .btn-primary {
+            background: #f0b90b;
+            color: #131722;
+        }
+        .btn-optimize {
+            background: #9333ea;
+        }
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .stat-card {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .trades-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .trade-item {
+            background: #1e222d;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border-left: 3px solid #2a2e39;
+            font-size: 10px;
+        }
+        .trade-long { border-left-color: #16a34a; }
+        .trade-short { border-left-color: #dc2626; }
+        .warning-box {
+            background: rgba(240, 185, 11, 0.1);
+            border: 1px solid #f0b90b;
+            border-radius: 4px;
+            padding: 8px;
+            margin: 10px 0;
+            font-size: 10px;
+            color: #f0b90b;
+            line-height: 1.5;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #131722;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: none;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #9333ea, #a855f7);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .optimize-results {
+            background: #1e222d;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border: 2px solid #9333ea;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        .optimize-results h3 {
+            color: #9333ea;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+        .optimize-item {
+            background: #131722;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border-left: 3px solid #9333ea;
+            font-size: 9px;
+        }
+        .optimize-item:hover {
+            background: #1e222d;
+            cursor: pointer;
+        }
+        .input-group {
+            margin-bottom: 8px;
+        }
+        .input-group label {
+            display: block;
+            color: #848e9c;
+            margin-bottom: 3px;
+            font-size: 10px;
+        }
+        .input-group input[type="number"],
+        .input-group input[type="checkbox"] {
+            background: #131722;
+            border: 1px solid #2a2e39;
+            color: #d1d4dc;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+        .input-group input[type="number"] {
+            width: 100%;
+            padding: 6px;
+        }
+        .input-group input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Backtest Bot - TP diferit LONG/SHORT + Trailing Stop</h1>
+        <div class="pair-selector">
+            <select id="pairSelector" onchange="changePair()">
+				<option value="ETHUSDT">ETH/USDT</option>
+                <option value="BTCUSDT">BTC/USDT</option>
+                <option value="XRPUSDT">XRP/USDT</option>
+                <option value="HBARUSDT">HBAR/USDT</option>
+                <option value="BNBUSDT">BNB/USDT</option>
+                <option value="SOLUSDT">SOL/USDT</option>
+                <option value="ADAUSDT">ADA/USDT</option>
+                <option value="DOGEUSDT">DOGE/USDT</option>
+            </select>
+        </div>
+        <span id="status" style="color: #f0b90b; font-weight: bold;">Ready</span>
+    </div>
+    
+    <div class="container">
+        <div class="chart-wrapper">
+            <div id="mainChart"></div>
+            <div id="rsiChart"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="warning-box">
+                <strong>⚡ ADVANCED OPTIMIZER + TRAILING STOP</strong><br>
+                Tests multiple parameter combinations<br>
+                Optimizes: SL, TP, SAR, Volume, EMA, RSI, ADX<br>
+                <strong>🔒 Leverage: FIXED at 2x</strong><br>
+                <strong>🎯 NEW: TP diferit pentru LONG/SHORT</strong><br>
+                <strong>🎯 Trailing Stop Loss simulation</strong><br>
+                Finds best ROI, Sharpe, Win Rate
+            </div>
+            
+            <div class="params-display">
+                <h3>CURRENT PARAMETERS</h3>
+                <div class="param-row">
+                    <span>Capital:</span>
+                    <span class="value">$10,000</span>
+                </div>
+                <div class="param-row">
+                    <span>Position Size:</span>
+                    <span class="value">95%</span>
+                </div>
+                <div class="param-row">
+                    <span>Leverage:</span>
+                    <span class="value" id="currentLeverage">2x</span>
+                </div>
+                <div class="param-row">
+                    <span>Stop Loss:</span>
+                    <span class="value negative" id="currentSL">15%</span>
+                </div>
+                <div class="param-row">
+                    <span>🟢 TP LONG:</span>
+                    <span class="value positive" id="currentTPLong">28%</span>
+                </div>
+                <div class="param-row">
+                    <span>🔴 TP SHORT:</span>
+                    <span class="value positive" id="currentTPShort">12%</span>
+                </div>
+                <div class="param-row" id="trailingRow" style="display: none;">
+                    <span>🎯 Trailing Stop:</span>
+                    <span class="value neutral">
+                        <span id="currentTrailingActivation">3</span>% → <span id="currentTrailingDistance">7</span>%
+                    </span>
+                </div>
+                <div class="param-row">
+                    <span>SAR Start:</span>
+                    <span class="value" id="currentSARStart">0.01</span>
+                </div>
+                <div class="param-row">
+                    <span>SAR Inc:</span>
+                    <span class="value" id="currentSARInc">0.15</span>
+                </div>
+                <div class="param-row">
+                    <span>SAR Max:</span>
+                    <span class="value" id="currentSARMax">0.40</span>
+                </div>
+                <div class="param-row">
+                    <span>Volume Mult:</span>
+                    <span class="value" id="currentVolMult">3</span>
+                </div>
+                <div class="param-row">
+                    <span>Volume Length:</span>
+                    <span class="value" id="currentVolLen">40</span>
+                </div>
+                <div class="param-row">
+                    <span>EMA Length:</span>
+                    <span class="value" id="currentEMA">246</span>
+                </div>
+                <div class="param-row">
+                    <span>RSI Length:</span>
+                    <span class="value" id="currentRSI">21</span>
+                </div>
+                <div class="param-row">
+                    <span>Range Period:</span>
+                    <span class="value" id="currentRangePeriod">5</span>
+                </div>
+                <div class="param-row">
+                    <span>Range Mult:</span>
+                    <span class="value" id="currentRangeMult">1.94</span>
+                </div>
+                <div class="param-row">
+                    <span>ADX DI Length:</span>
+                    <span class="value" id="currentADXDI">13</span>
+                </div>
+                <div class="param-row">
+                    <span>ADX Smoothing:</span>
+                    <span class="value" id="currentADXSmooth">10</span>
+                </div>
+                <div class="param-row">
+                    <span>ADX Threshold:</span>
+                    <span class="value" id="currentADX">25</span>
+                </div>
+            </div>
+            
+            <!-- TRAILING STOP CONTROLS -->
+            <div style="background: #1e222d; padding: 10px; border-radius: 4px; margin-bottom: 10px; border: 2px solid #9333ea;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+                    <input type="checkbox" id="trailingStopEnabled" style="width: auto; margin: 0; cursor: pointer;">
+                    <label for="trailingStopEnabled" style="margin: 0; font-size: 11px; color: #9333ea; cursor: pointer; font-weight: 600;">
+                        🎯 Enable Trailing Stop in Backtest
+                    </label>
+                </div>
+                <div class="input-group">
+                    <label style="color: #9333ea;">Activation Profit (%):</label>
+                    <input type="number" id="trailingActivation" value="10" min="1" max="50" step="0.5">
+                </div>
+                <div class="input-group" style="margin-bottom: 0;">
+                    <label style="color: #9333ea;">Trailing Distance (%):</label>
+                    <input type="number" id="trailingDistance" value="5.0" min="0.5" max="20" step="0.1">
+                </div>
+                <div style="font-size: 9px; color: #848e9c; margin-top: 6px; line-height: 1.4;">
+                    ℹ️ Simulates trailing stop: activates at <span id="activationDisplay">10</span>% profit, trails <span id="distanceDisplay">5</span>% behind
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="runBacktest()">
+                🚀 RUN BACKTEST
+            </button>
+            
+            <button class="btn btn-optimize" onclick="runOptimization()">
+                ⚡ ADVANCED OPTIMIZATION
+            </button>
+            
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Long Signals</div>
+                    <div class="stat-value positive" id="longSignals">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Short Signals</div>
+                    <div class="stat-value negative" id="shortSignals">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Candles</div>
+                    <div class="stat-value" id="totalCandles">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Data Period</div>
+                    <div class="stat-value neutral" id="dataPeriod">-</div>
+                </div>
+            </div>
+            
+            <div class="results" id="results">
+                <h3>BACKTEST RESULTS</h3>
+                <div class="result-row">
+                    <span class="result-label">Total Trades:</span>
+                    <span class="result-value" id="totalTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Long Trades:</span>
+                    <span class="result-value positive" id="longTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Short Trades:</span>
+                    <span class="result-value negative" id="shortTrades">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Win Rate:</span>
+                    <span class="result-value" id="winRate">0%</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Net Profit:</span>
+                    <span class="result-value" id="netProfit">$0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Sharpe Ratio:</span>
+                    <span class="result-value" id="sharpeRatio">0</span>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">Max Drawdown:</span>
+                    <span class="result-value negative" id="maxDrawdown">0%</span>
+                </div>
+                <div class="result-row" id="trailingStatsRow" style="display: none;">
+                    <span class="result-label">🎯 Trailing Activations:</span>
+                    <span class="result-value neutral" id="trailingActivations">0</span>
+                </div>
+            </div>
+            
+            <div class="optimize-results" id="optimizeResults">
+                <h3>⚡ OPTIMIZATION RESULTS</h3>
+                <div id="optimizeList"></div>
+            </div>
+            
+            <h3 style="margin: 10px 0 5px; font-size: 11px; color: #f0b90b;">
+                TRADE BREAKDOWN
+            </h3>
+            <div class="result-row" style="padding: 6px; background: #1e222d; border-radius: 4px; margin-bottom: 5px;">
+                <span class="result-label">Long Profit:</span>
+                <span class="result-value positive" id="longProfit">$0</span>
+            </div>
+            <div class="result-row" style="padding: 6px; background: #1e222d; border-radius: 4px; margin-bottom: 10px;">
+                <span class="result-label">Short Profit:</span>
+                <span class="result-value negative" id="shortProfit">$0</span>
+            </div>
+            
+            <h3 style="margin: 10px 0 5px; font-size: 11px; color: #f0b90b;">
+                RECENT TRADES
+            </h3>
+            <div class="trades-list" id="tradesList">
+                <p style="text-align: center; color: #848e9c; padding: 20px;">
+                    No trades yet
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const INITIAL_CAPITAL = 10000;
+        const SLIPPAGE = 5;
+        const COMMISSION_VALUE = 0.03;
+        
+        
+        // Current parameters (will be updated by optimizer)
+        let SAR_START_BASE = 0.01;
+        let SAR_INC_BASE = 0.15;
+        let SAR_MAX_BASE = 0.4;
+		
+        let VOLUME_MULT = 3;
+        let VOLUME_LENGTH = 40;
+		
+        const EMA_FILTER_ENABLED = true;
+        let EMA_LENGTH = 246;
+        const EMA_SOURCE = 'close';
+		
+        let RSI_LENGTH = 21;
+        const RSI_SOURCE = 'close';
+		
+        let RANGE_PERIOD = 5;
+        let RANGE_MULT = 1.94;
+		
+        const ADX_FILTER_ENABLED = true;
+        let ADX_DI_LENGTH = 13;
+        let ADX_SMOOTHING = 10;
+        let ADX_THRESHOLD = 25;
+		
+        let STOP_LOSS_PERCENT = 15 * 0.01;
+             
+        
+        // ✅ TP DIFERIT pentru LONG și SHORT
+        let TAKE_PROFIT_LONG_PERCENT = 28 * 0.01;  // 28% pentru LONG
+        let TAKE_PROFIT_SHORT_PERCENT = 12 * 0.01; // 12% pentru SHORT (mai mic)
+        
+        let LEVERAGE = 2;
+        const PERCENT_OF_EQUITY_TO_TRADE = 95 * 0.01;
+        
+        // Trailing Stop parameters
+        let TRAILING_STOP_ENABLED = true;
+        let TRAILING_ACTIVATION_PERCENT = 3;
+        let TRAILING_DISTANCE_PERCENT = 7;
+        
+        let currentPair = 'ETHUSDT';
+        let mainChart = null;
+        let rsiChart = null;
+        let candleSeries = null;
+        let sarSeries = null;
+        let emaSeries = null;
+        let rsiSeries = null;
+        let historicalData = [];
+        let optimizationResults = [];
+        
+        function changePair() {
+            currentPair = document.getElementById('pairSelector').value;
+            historicalData = [];
+        }
+        
+        async function loadData() {
+            try {
+                const START_DATE = '2024-01-01';
+                const startDate = new Date(START_DATE).getTime();
+                const endDate = Date.now();
+                
+                let allData = [];
+                let currentEndTime = endDate;
+                const limit = 1000;
+                let requestCount = 0;
+                const maxRequests = 50;
+                
+                console.log(`📥 Loading ${currentPair} from ${START_DATE}...`);
+                document.getElementById('status').textContent = 'Loading data...';
+                
+                while (currentEndTime > startDate && requestCount < maxRequests) {
+                    const url = `https://api.binance.com/api/v3/klines?symbol=${currentPair}&interval=4h&limit=${limit}&endTime=${currentEndTime}`;
+                    
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        continue;
+                    }
+                    
+                    const klines = await response.json();
+                    if (klines.length === 0) break;
+                    
+                    const chunkData = klines.map(k => ({
+                        time: k[0] / 1000,
+                        open: parseFloat(k[1]),
+                        high: parseFloat(k[2]),
+                        low: parseFloat(k[3]),
+                        close: parseFloat(k[4]),
+                        volume: parseFloat(k[5])
+                    }));
+                    
+                    allData = [...chunkData, ...allData];
+                    currentEndTime = klines[0][0] - 1;
+                    requestCount++;
+                    
+                    const oldestDate = new Date(klines[0][0]);
+                    if (oldestDate <= new Date(START_DATE)) break;
+                    
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                
+                const uniqueData = [];
+                const seen = new Set();
+                for (const candle of allData) {
+                    if (!seen.has(candle.time)) {
+                        seen.add(candle.time);
+                        uniqueData.push(candle);
+                    }
+                }
+                
+                historicalData = uniqueData.sort((a, b) => a.time - b.time);
+                
+                const startTimestamp = new Date(START_DATE).getTime() / 1000;
+                historicalData = historicalData.filter(d => d.time >= startTimestamp);
+                
+                console.log(`✓ Total loaded: ${historicalData.length} candles`);
+                
+                const firstDate = new Date(historicalData[0].time * 1000);
+                const lastDate = new Date(historicalData[historicalData.length - 1].time * 1000);
+                const years = ((lastDate - firstDate) / (365.25 * 24 * 60 * 60 * 1000)).toFixed(1);
+                
+                document.getElementById('totalCandles').textContent = historicalData.length;
+                document.getElementById('dataPeriod').textContent = `${years}y`;
+                
+                return true;
+            } catch (error) {
+                console.error('Data load error:', error);
+                document.getElementById('status').textContent = 'Error loading data';
+                return false;
+            }
+        }
+        
+        function initCharts() {
+            const mainContainer = document.getElementById('mainChart');
+            mainChart = LightweightCharts.createChart(mainContainer, {
+                width: mainContainer.clientWidth,
+                height: mainContainer.clientHeight,
+                layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+                grid: { vertLines: { color: 'rgba(42, 46, 57, 0.5)' }, horzLines: { color: 'rgba(42, 46, 57, 0.5)' } },
+                timeScale: { timeVisible: true, borderColor: '#2a2e39' }
+            });
+            
+            candleSeries = mainChart.addCandlestickSeries({
+                upColor: '#16a34a',
+                downColor: '#dc2626',
+                borderUpColor: '#16a34a',
+                borderDownColor: '#dc2626',
+                wickUpColor: '#16a34a',
+                wickDownColor: '#dc2626'
+            });
+            
+            sarSeries = mainChart.addLineSeries({ color: '#f0b90b', lineWidth: 2, lineStyle: 2 });
+            emaSeries = mainChart.addLineSeries({ color: '#3b82f6', lineWidth: 2 });
+            
+            const rsiContainer = document.getElementById('rsiChart');
+            rsiChart = LightweightCharts.createChart(rsiContainer, {
+                width: rsiContainer.clientWidth,
+                height: rsiContainer.clientHeight,
+                layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+                grid: { vertLines: { color: 'rgba(42, 46, 57, 0.5)' }, horzLines: { color: 'rgba(42, 46, 57, 0.5)' } },
+                timeScale: { visible: false }
+            });
+            
+            rsiSeries = rsiChart.addLineSeries({ color: '#9333ea', lineWidth: 2 });
+            
+            mainChart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+                rsiChart.timeScale().setVisibleLogicalRange(range);
+            });
+        }
+        
+        function calculateVolumeSMA(data, length = VOLUME_LENGTH) {
+            const sma = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i < length - 1) {
+                    sma.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - length + 1; j <= i; j++) {
+                        sum += data[j].volume;
+                    }
+                    sma.push(sum / length);
+                }
+            }
+            return sma;
+        }
+        
+        function calculateSAR(df, start = SAR_START_BASE, inc = SAR_INC_BASE, max = SAR_MAX_BASE) {
+            const result = [];
+            if (df.length < 2) return result;
+            
+            let isUpTrend = true;
+            let sar = df[0].low;
+            let ep = df[0].high;
+            let af = start;
+            
+            result.push({ time: df[0].time, value: sar });
+            
+            for (let i = 1; i < df.length; i++) {
+                sar = sar + af * (ep - sar);
+                
+                if (isUpTrend) {
+                    if (i >= 2) {
+                        sar = Math.min(sar, df[i-1].low, df[i-2].low);
+                    } else {
+                        sar = Math.min(sar, df[i-1].low);
+                    }
+                    
+                    if (df[i].low <= sar) {
+                        isUpTrend = false;
+                        sar = ep;
+                        ep = df[i].low;
+                        af = start;
+                    } else {
+                        if (df[i].high > ep) {
+                            ep = df[i].high;
+                            af = Math.min(af + inc, max);
+                        }
+                    }
+                } else {
+                    if (i >= 2) {
+                        sar = Math.max(sar, df[i-1].high, df[i-2].high);
+                    } else {
+                        sar = Math.max(sar, df[i-1].high);
+                    }
+                    
+                    if (df[i].high >= sar) {
+                        isUpTrend = true;
+                        sar = ep;
+                        ep = df[i].high;
+                        af = start;
+                    } else {
+                        if (df[i].low < ep) {
+                            ep = df[i].low;
+                            af = Math.min(af + inc, max);
+                        }
+                    }
+                }
+                
+                result.push({ time: df[i].time, value: sar });
+            }
+            
+            return result;
+        }
+        
+        function calculateEMA(df, source, length) {
+            const result = [];
+            const data = df.map(d => d[source]);
+            const multiplier = 2 / (length + 1);
+            
+            let ema = data[0];
+            result.push({ time: df[0].time, value: ema });
+            
+            for (let i = 1; i < data.length; i++) {
+                ema = (data[i] - ema) * multiplier + ema;
+                result.push({ time: df[i].time, value: ema });
+            }
+            
+            return result;
+        }
+        
+        function calculateRSI(df, source, length) {
+            const result = [];
+            const series = df.map(d => d[source]);
+            const n = series.length;
+            
+            const delta = [];
+            for (let i = 0; i < n; i++) {
+                delta.push(i === 0 ? 0 : series[i] - series[i-1]);
+            }
+            
+            const gain = delta.map(d => d > 0 ? d : 0);
+            const loss = delta.map(d => d < 0 ? -d : 0);
+            
+            const alpha = 1.0 / length;
+            const avg_gain = [];
+            const avg_loss = [];
+            
+            let sum_gain = 0;
+            let sum_loss = 0;
+            
+            for (let i = 0; i < Math.min(length, n); i++) {
+                sum_gain += gain[i];
+                sum_loss += loss[i];
+                avg_gain.push(sum_gain / (i + 1));
+                avg_loss.push(sum_loss / (i + 1));
+            }
+            
+            for (let i = length; i < n; i++) {
+                avg_gain.push(alpha * gain[i] + (1 - alpha) * avg_gain[i-1]);
+                avg_loss.push(alpha * loss[i] + (1 - alpha) * avg_loss[i-1]);
+            }
+            
+            for (let i = 0; i < n; i++) {
+                let rsi = 50;
+                if (i >= length - 1) {
+                    if (avg_loss[i] === 0) {
+                        rsi = 100;
+                    } else if (avg_gain[i] === 0) {
+                        rsi = 0;
+                    } else {
+                        const rs = avg_gain[i] / avg_loss[i];
+                        rsi = 100 - (100 / (1 + rs));
+                    }
+                }
+                result.push({ time: df[i].time, value: rsi });
+            }
+            
+            return result;
+        }
+        
+        function calculateRangeFilter(df, period = RANGE_PERIOD, mult = RANGE_MULT) {
+            const src = df.map(d => d.open);
+            const n = df.length;
+            
+            const src_change = [0];
+            for (let i = 1; i < n; i++) {
+                src_change.push(Math.abs(src[i] - src[i-1]));
+            }
+            
+            const avrng = [];
+            const alpha = 2 / (period + 1);
+            avrng.push(src_change[0]);
+            for (let i = 1; i < n; i++) {
+                avrng.push(alpha * src_change[i] + (1 - alpha) * avrng[i-1]);
+            }
+            
+            const wper = period * 2 - 1;
+            const smoothAlpha = 2 / (wper + 1);
+            const smoothrng = [];
+            smoothrng.push(avrng[0] * mult);
+            for (let i = 1; i < n; i++) {
+                smoothrng.push((smoothAlpha * avrng[i] + (1 - smoothAlpha) * (smoothrng[i-1] / mult)) * mult);
+            }
+            
+            const filt = [];
+            const upward = [];
+            const downward = [];
+            
+            filt.push(src[0]);
+            upward.push(0);
+            downward.push(0);
+            
+            for (let i = 1; i < n; i++) {
+                let filtValue;
+                
+                if (src[i] > filt[i-1]) {
+                    const candidate = src[i] - smoothrng[i];
+                    filtValue = candidate < filt[i-1] ? filt[i-1] : candidate;
+                } else {
+                    const candidate = src[i] + smoothrng[i];
+                    filtValue = candidate > filt[i-1] ? filt[i-1] : candidate;
+                }
+                
+                filt.push(filtValue);
+                
+                if (filtValue > filt[i-1]) {
+                    upward.push(upward[i-1] + 1);
+                    downward.push(0);
+                } else if (filtValue < filt[i-1]) {
+                    upward.push(0);
+                    downward.push(downward[i-1] + 1);
+                } else {
+                    upward.push(upward[i-1]);
+                    downward.push(downward[i-1]);
+                }
+            }
+            
+            return { smoothrng, filt, upward, downward };
+        }
+        
+        function calculateADX(df, diLength = ADX_DI_LENGTH, smoothing = ADX_SMOOTHING) {
+            const high = df.map(d => d.high);
+            const low = df.map(d => d.low);
+            const close = df.map(d => d.close);
+            const n = df.length;
+            
+            const true_range = [];
+            const dm_plus = [];
+            const dm_minus = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (i === 0) {
+                    true_range.push(high[i] - low[i]);
+                    dm_plus.push(0);
+                    dm_minus.push(0);
+                } else {
+                    const tr1 = high[i] - low[i];
+                    const tr2 = Math.abs(high[i] - close[i-1]);
+                    const tr3 = Math.abs(low[i] - close[i-1]);
+                    true_range.push(Math.max(tr1, tr2, tr3));
+                    
+                    const high_diff = high[i] - high[i-1];
+                    const low_diff = low[i-1] - low[i];
+                    
+                    dm_plus.push((high_diff > low_diff && high_diff > 0) ? high_diff : 0);
+                    dm_minus.push((low_diff > high_diff && low_diff > 0) ? low_diff : 0);
+                }
+            }
+            
+            const alpha = 1 / diLength;
+            const tr_smooth = [true_range[0]];
+            const dm_plus_smooth = [dm_plus[0]];
+            const dm_minus_smooth = [dm_minus[0]];
+            
+            for (let i = 1; i < n; i++) {
+                tr_smooth.push(alpha * true_range[i] + (1 - alpha) * tr_smooth[i-1]);
+                dm_plus_smooth.push(alpha * dm_plus[i] + (1 - alpha) * dm_plus_smooth[i-1]);
+                dm_minus_smooth.push(alpha * dm_minus[i] + (1 - alpha) * dm_minus_smooth[i-1]);
+            }
+            
+            const di_plus = [];
+            const di_minus = [];
+            const dx = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (tr_smooth[i] === 0) {
+                    di_plus.push(0);
+                    di_minus.push(0);
+                    dx.push(0);
+                } else {
+                    const plus = 100 * dm_plus_smooth[i] / tr_smooth[i];
+                    const minus = 100 * dm_minus_smooth[i] / tr_smooth[i];
+                    di_plus.push(plus);
+                    di_minus.push(minus);
+                    dx.push((plus + minus === 0) ? 0 : 100 * Math.abs(plus - minus) / (plus + minus));
+                }
+            }
+            
+            const adx = [];
+            for (let i = 0; i < n; i++) {
+                if (i < smoothing - 1) {
+                    adx.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - smoothing + 1; j <= i; j++) {
+                        sum += dx[j];
+                    }
+                    adx.push(sum / smoothing);
+                }
+            }
+            
+            return { di_plus, di_minus, adx };
+        }
+		function calculateScore(result) {
+			const roiScore = result.roi * 0.4;
+			const winRateScore = result.winRate * 0.3;
+			const sharpeScore = result.sharpeRatio * 20 * 0.2;
+			const tradesScore = Math.min(result.trades.length / 100, 1) * 10;
+			const drawdownPenalty = result.maxDrawdown * 0.5;
+			
+			return roiScore + winRateScore + sharpeScore + tradesScore - drawdownPenalty;
+		}
+        
+        async function runOptimization() {
+			console.log('========================================');
+			console.log('⚡ ADVANCED PARAMETER OPTIMIZATION + TP DIFERIT LONG/SHORT');
+			console.log('========================================');
+			
+			if (historicalData.length === 0) {
+				const success = await loadData();
+				if (!success) {
+					alert('Failed to load data for optimization');
+					return;
+				}
+			}
+			
+			document.getElementById('status').textContent = 'Optimizing...';
+			document.getElementById('progressBar').style.display = 'block';
+			optimizationResults = [];
+			
+			const stopLossRange = [5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 18, 20];
+			const takeProfitLongRange = [15, 18, 20, 22, 25, 28, 30, 31, 32, 33, 34, 35, 40]; // Pentru LONG
+			const takeProfitShortRange = [10, 12, 14, 15, 18, 20, 22, 25]; // Pentru SHORT (mai mic)
+			const leverageRange = [2];
+			const sarStartRange = [0.01, 0.015, 0.02, 0.025, 0.03, 0.035, 0.04, 0.05];
+			const sarIncRange = [0.05, 0.06, 0.07, 0.086, 0.1, 0.12, 0.15, 0.2];
+			const sarMaxRange = [0.1, 0.15, 0.152, 0.2, 0.25, 0.3, 0.356, 0.4];
+			const volumeMultRange = [1.5, 2.0, 2.5, 3.0, 3.28, 3.5, 4.0, 4.5, 5.0];
+			const volumeLengthRange = [20, 25, 28, 30, 35, 40, 45, 50];
+			const emaLengthRange = [50, 80, 100, 120, 130, 150, 180, 200, 246];
+			const rsiLengthRange = [14, 21, 28, 30, 35, 38, 42, 48, 50];
+			const rangePeriodRange = [5, 7, 10, 12, 15, 20];
+			const rangeMultRange = [1.5, 1.8, 1.94, 2.0, 2.3, 2.5, 3.0];
+			const adxDiLengthRange = [7, 10, 13, 14, 17, 20];
+			const adxSmoothingRange = [7, 10, 11, 14, 20, 25, 35];
+			const adxThresholdRange = [15, 20, 23, 25, 28, 30, 35, 38, 40, 45];
+			
+			let testCount = 0;
+			
+			// ========================================
+			// PHASE 1: BASIC PARAMETERS (SL, TP LONG, TP SHORT, Leverage)
+			// ========================================
+			console.log('📊 PHASE 1: Basic Parameters (SL, TP LONG, TP SHORT, Leverage=2x FIXED)');
+			const phase1Tests = stopLossRange.length * takeProfitLongRange.length * takeProfitShortRange.length * leverageRange.length;
+			
+			for (const sl of stopLossRange) {
+				for (const tpLong of takeProfitLongRange) {
+					for (const tpShort of takeProfitShortRange) {
+						for (const lev of leverageRange) {
+							testCount++;
+							const progress = Math.round((testCount / phase1Tests) * 100);
+							document.getElementById('progressFill').style.width = progress + '%';
+							document.getElementById('progressFill').textContent = `Phase 1: ${testCount}/${phase1Tests}`;
+							
+							const result = await runBacktestWithParams({
+								stopLoss: sl,
+								takeProfitLong: tpLong,
+								takeProfitShort: tpShort,
+								leverage: lev
+							});
+							
+							if (result.trades.length > 5) {
+								optimizationResults.push({
+									...result,
+									stopLoss: sl,
+									takeProfitLong: tpLong,
+									takeProfitShort: tpShort,
+									leverage: lev,
+									phase: 1,
+									score: calculateScore(result)
+								});
+							}
+							
+							await new Promise(resolve => setTimeout(resolve, 1));
+						}
+					}
+				}
+			}
+			
+			optimizationResults.sort((a, b) => b.score - a.score);
+			const top10Phase1 = optimizationResults.slice(0, 10);
+			console.log(`✅ Phase 1 Complete: ${optimizationResults.length} valid results`);
+			console.log(`🏆 Top Score: ${top10Phase1[0].score.toFixed(2)} | ROI: ${top10Phase1[0].roi.toFixed(2)}%`);
+			
+			// ========================================
+			// PHASE 2: SAR PARAMETERS
+			// ========================================
+			console.log('📊 PHASE 2: SAR Optimization');
+			const phase2Results = [];
+			testCount = 0;
+			const phase2Tests = top10Phase1.length * sarStartRange.length * sarIncRange.length * sarMaxRange.length;
+			
+			for (const bestParams of top10Phase1) {
+				for (const sarStart of sarStartRange) {
+					for (const sarInc of sarIncRange) {
+						for (const sarMax of sarMaxRange) {
+							testCount++;
+							const progress = Math.round((testCount / phase2Tests) * 100);
+							document.getElementById('progressFill').style.width = progress + '%';
+							document.getElementById('progressFill').textContent = `Phase 2: ${testCount}/${phase2Tests}`;
+							
+							const result = await runBacktestWithParams({
+								stopLoss: bestParams.stopLoss,
+								takeProfitLong: bestParams.takeProfitLong,
+								takeProfitShort: bestParams.takeProfitShort,
+								leverage: bestParams.leverage,
+								sarStart: sarStart,
+								sarInc: sarInc,
+								sarMax: sarMax
+							});
+							
+							if (result.trades.length > 5) {
+								phase2Results.push({
+									...result,
+									stopLoss: bestParams.stopLoss,
+									takeProfitLong: bestParams.takeProfitLong,
+									takeProfitShort: bestParams.takeProfitShort,
+									leverage: bestParams.leverage,
+									sarStart: sarStart,
+									sarInc: sarInc,
+									sarMax: sarMax,
+									phase: 2,
+									score: calculateScore(result)
+								});
+							}
+							
+							await new Promise(resolve => setTimeout(resolve, 1));
+						}
+					}
+				}
+			}
+			
+			phase2Results.sort((a, b) => b.score - a.score);
+			const top10Phase2 = phase2Results.slice(0, 10);
+			console.log(`✅ Phase 2 Complete: ${phase2Results.length} results`);
+			console.log(`🏆 Top Score: ${top10Phase2[0].score.toFixed(2)} | ROI: ${top10Phase2[0].roi.toFixed(2)}%`);
+			
+			// ========================================
+			// PHASE 3: VOLUME PARAMETERS
+			// ========================================
+			console.log('📊 PHASE 3: Volume Optimization');
+			const phase3Results = [];
+			testCount = 0;
+			const phase3Tests = top10Phase2.length * volumeMultRange.length * volumeLengthRange.length;
+			
+			for (const bestParams of top10Phase2) {
+				for (const volMult of volumeMultRange) {
+					for (const volLen of volumeLengthRange) {
+						testCount++;
+						const progress = Math.round((testCount / phase3Tests) * 100);
+						document.getElementById('progressFill').style.width = progress + '%';
+						document.getElementById('progressFill').textContent = `Phase 3: ${testCount}/${phase3Tests}`;
+						
+						const result = await runBacktestWithParams({
+							stopLoss: bestParams.stopLoss,
+							takeProfitLong: bestParams.takeProfitLong,
+							takeProfitShort: bestParams.takeProfitShort,
+							leverage: bestParams.leverage,
+							sarStart: bestParams.sarStart,
+							sarInc: bestParams.sarInc,
+							sarMax: bestParams.sarMax,
+							volumeMult: volMult,
+							volumeLength: volLen
+						});
+						
+						if (result.trades.length > 5) {
+							phase3Results.push({
+								...result,
+								stopLoss: bestParams.stopLoss,
+								takeProfitLong: bestParams.takeProfitLong,
+								takeProfitShort: bestParams.takeProfitShort,
+								leverage: bestParams.leverage,
+								sarStart: bestParams.sarStart,
+								sarInc: bestParams.sarInc,
+								sarMax: bestParams.sarMax,
+								volumeMult: volMult,
+								volumeLength: volLen,
+								phase: 3,
+								score: calculateScore(result)
+							});
+						}
+						
+						await new Promise(resolve => setTimeout(resolve, 1));
+					}
+				}
+			}
+			
+			phase3Results.sort((a, b) => b.score - a.score);
+			const top10Phase3 = phase3Results.slice(0, 10);
+			console.log(`✅ Phase 3 Complete: ${phase3Results.length} results`);
+			console.log(`🏆 Top Score: ${top10Phase3[0].score.toFixed(2)} | ROI: ${top10Phase3[0].roi.toFixed(2)}%`);
+			
+			// ========================================
+			// PHASE 4: EMA & RSI PARAMETERS
+			// ========================================
+			console.log('📊 PHASE 4: EMA & RSI Optimization');
+			const phase4Results = [];
+			testCount = 0;
+			const phase4Tests = top10Phase3.length * emaLengthRange.length * rsiLengthRange.length;
+			
+			for (const bestParams of top10Phase3) {
+				for (const emaLen of emaLengthRange) {
+					for (const rsiLen of rsiLengthRange) {
+						testCount++;
+						const progress = Math.round((testCount / phase4Tests) * 100);
+						document.getElementById('progressFill').style.width = progress + '%';
+						document.getElementById('progressFill').textContent = `Phase 4: ${testCount}/${phase4Tests}`;
+						
+						const result = await runBacktestWithParams({
+							stopLoss: bestParams.stopLoss,
+							takeProfitLong: bestParams.takeProfitLong,
+							takeProfitShort: bestParams.takeProfitShort,
+							leverage: bestParams.leverage,
+							sarStart: bestParams.sarStart,
+							sarInc: bestParams.sarInc,
+							sarMax: bestParams.sarMax,
+							volumeMult: bestParams.volumeMult,
+							volumeLength: bestParams.volumeLength,
+							emaLength: emaLen,
+							rsiLength: rsiLen
+						});
+						
+						if (result.trades.length > 5) {
+							phase4Results.push({
+								...result,
+								stopLoss: bestParams.stopLoss,
+								takeProfitLong: bestParams.takeProfitLong,
+								takeProfitShort: bestParams.takeProfitShort,
+								leverage: bestParams.leverage,
+								sarStart: bestParams.sarStart,
+								sarInc: bestParams.sarInc,
+								sarMax: bestParams.sarMax,
+								volumeMult: bestParams.volumeMult,
+								volumeLength: bestParams.volumeLength,
+								emaLength: emaLen,
+								rsiLength: rsiLen,
+								phase: 4,
+								score: calculateScore(result)
+							});
+						}
+						
+						await new Promise(resolve => setTimeout(resolve, 1));
+					}
+				}
+			}
+			
+			phase4Results.sort((a, b) => b.score - a.score);
+			const top10Phase4 = phase4Results.slice(0, 10);
+			console.log(`✅ Phase 4 Complete: ${phase4Results.length} results`);
+			console.log(`🏆 Top Score: ${top10Phase4[0].score.toFixed(2)} | ROI: ${top10Phase4[0].roi.toFixed(2)}%`);
+			
+			// ========================================
+			// PHASE 5: RANGE FILTER PARAMETERS
+			// ========================================
+			console.log('📊 PHASE 5: Range Filter Optimization');
+			const phase5Results = [];
+			testCount = 0;
+			const phase5Tests = top10Phase4.length * rangePeriodRange.length * rangeMultRange.length;
+			
+			for (const bestParams of top10Phase4) {
+				for (const rangePer of rangePeriodRange) {
+					for (const rangeMul of rangeMultRange) {
+						testCount++;
+						const progress = Math.round((testCount / phase5Tests) * 100);
+						document.getElementById('progressFill').style.width = progress + '%';
+						document.getElementById('progressFill').textContent = `Phase 5: ${testCount}/${phase5Tests}`;
+						
+						const result = await runBacktestWithParams({
+							stopLoss: bestParams.stopLoss,
+							takeProfitLong: bestParams.takeProfitLong,
+							takeProfitShort: bestParams.takeProfitShort,
+							leverage: bestParams.leverage,
+							sarStart: bestParams.sarStart,
+							sarInc: bestParams.sarInc,
+							sarMax: bestParams.sarMax,
+							volumeMult: bestParams.volumeMult,
+							volumeLength: bestParams.volumeLength,
+							emaLength: bestParams.emaLength,
+							rsiLength: bestParams.rsiLength,
+							rangePeriod: rangePer,
+							rangeMult: rangeMul
+						});
+						
+						if (result.trades.length > 5) {
+							phase5Results.push({
+								...result,
+								stopLoss: bestParams.stopLoss,
+								takeProfitLong: bestParams.takeProfitLong,
+								takeProfitShort: bestParams.takeProfitShort,
+								leverage: bestParams.leverage,
+								sarStart: bestParams.sarStart,
+								sarInc: bestParams.sarInc,
+								sarMax: bestParams.sarMax,
+								volumeMult: bestParams.volumeMult,
+								volumeLength: bestParams.volumeLength,
+								emaLength: bestParams.emaLength,
+								rsiLength: bestParams.rsiLength,
+								rangePeriod: rangePer,
+								rangeMult: rangeMul,
+								phase: 5,
+								score: calculateScore(result)
+							});
+						}
+						
+						await new Promise(resolve => setTimeout(resolve, 1));
+					}
+				}
+			}
+			
+			phase5Results.sort((a, b) => b.score - a.score);
+			const top10Phase5 = phase5Results.slice(0, 10);
+			console.log(`✅ Phase 5 Complete: ${phase5Results.length} results`);
+			console.log(`🏆 Top Score: ${top10Phase5[0].score.toFixed(2)} | ROI: ${top10Phase5[0].roi.toFixed(2)}%`);
+			
+			// ========================================
+			// PHASE 6: ADX PARAMETERS
+			// ========================================
+			console.log('📊 PHASE 6: ADX Optimization');
+			const phase6Results = [];
+			testCount = 0;
+			const phase6Tests = top10Phase5.length * adxDiLengthRange.length * adxSmoothingRange.length * adxThresholdRange.length;
+			
+			for (const bestParams of top10Phase5) {
+				for (const adxDi of adxDiLengthRange) {
+					for (const adxSmooth of adxSmoothingRange) {
+						for (const adxThresh of adxThresholdRange) {
+							testCount++;
+							const progress = Math.round((testCount / phase6Tests) * 100);
+							document.getElementById('progressFill').style.width = progress + '%';
+							document.getElementById('progressFill').textContent = `Phase 6: ${testCount}/${phase6Tests}`;
+							
+							const result = await runBacktestWithParams({
+								stopLoss: bestParams.stopLoss,
+								takeProfitLong: bestParams.takeProfitLong,
+								takeProfitShort: bestParams.takeProfitShort,
+								leverage: bestParams.leverage,
+								sarStart: bestParams.sarStart,
+								sarInc: bestParams.sarInc,
+								sarMax: bestParams.sarMax,
+								volumeMult: bestParams.volumeMult,
+								volumeLength: bestParams.volumeLength,
+								emaLength: bestParams.emaLength,
+								rsiLength: bestParams.rsiLength,
+								rangePeriod: bestParams.rangePeriod,
+								rangeMult: bestParams.rangeMult,
+								adxDiLength: adxDi,
+								adxSmoothing: adxSmooth,
+								adxThreshold: adxThresh
+							});
+							
+							if (result.trades.length > 5) {
+								phase6Results.push({
+									...result,
+									stopLoss: bestParams.stopLoss,
+									takeProfitLong: bestParams.takeProfitLong,
+									takeProfitShort: bestParams.takeProfitShort,
+									leverage: bestParams.leverage,
+									sarStart: bestParams.sarStart,
+									sarInc: bestParams.sarInc,
+									sarMax: bestParams.sarMax,
+									volumeMult: bestParams.volumeMult,
+									volumeLength: bestParams.volumeLength,
+									emaLength: bestParams.emaLength,
+									rsiLength: bestParams.rsiLength,
+									rangePeriod: bestParams.rangePeriod,
+									rangeMult: bestParams.rangeMult,
+									adxDiLength: adxDi,
+									adxSmoothing: adxSmooth,
+									adxThreshold: adxThresh,
+									phase: 6,
+									score: calculateScore(result)
+								});
+							}
+							
+							await new Promise(resolve => setTimeout(resolve, 1));
+						}
+					}
+				}
+			}
+			
+			phase6Results.sort((a, b) => b.score - a.score);
+			console.log(`✅ Phase 6 Complete: ${phase6Results.length} results`);
+			console.log(`🏆 FINAL Top Score: ${phase6Results[0].score.toFixed(2)} | ROI: ${phase6Results[0].roi.toFixed(2)}%`);
+			
+
+			// ========================================
+			// COMBINE ALL RESULTS
+			// ========================================
+			optimizationResults = [
+				...phase6Results,
+				...phase5Results,
+				...phase4Results,
+				...phase3Results,
+				...phase2Results,
+				...top10Phase1
+			].sort((a, b) => b.score - a.score);
+			
+			document.getElementById('progressBar').style.display = 'none';
+			document.getElementById('status').textContent = 'Optimization Complete';
+			
+			displayOptimizationResults();
+			
+			console.log('========================================');
+			console.log('⚡ OPTIMIZATION COMPLETE - ALL 6 PHASES');
+			console.log(`📊 Total Tests: ${optimizationResults.length}`);
+			console.log(`🏆 Best Score: ${optimizationResults[0].score.toFixed(2)}`);
+			console.log(`💰 Best ROI: ${optimizationResults[0].roi.toFixed(2)}%`);
+			console.log(`✓ Win Rate: ${optimizationResults[0].winRate.toFixed(1)}%`);
+			console.log(`📈 Sharpe: ${optimizationResults[0].sharpeRatio.toFixed(2)}`);
+			console.log(`🛡️ Stop Loss: ${optimizationResults[0].stopLoss}%`);
+			console.log(`🟢 TP LONG: ${optimizationResults[0].takeProfitLong}%`);
+			console.log(`🔴 TP SHORT: ${optimizationResults[0].takeProfitShort}%`);
+			console.log('========================================');
+		}
+        
+        async function runBacktestWithParams(params) {
+            const stopLoss = (params.stopLoss || 9.41) * 0.01;
+            const takeProfitLong = (params.takeProfitLong || 18.50) * 0.01;  // ✅ TP pentru LONG
+            const takeProfitShort = (params.takeProfitShort || 14.00) * 0.01; // ✅ TP pentru SHORT
+            const leverage = params.leverage || 2;
+            const sarStart = params.sarStart || SAR_START_BASE;
+            const sarInc = params.sarInc || SAR_INC_BASE;
+            const sarMax = params.sarMax || SAR_MAX_BASE;
+            const volumeMult = params.volumeMult || VOLUME_MULT;
+            const volumeLength = params.volumeLength || VOLUME_LENGTH;
+            const emaLength = params.emaLength || EMA_LENGTH;
+            const rsiLength = params.rsiLength || RSI_LENGTH;
+            const rangePeriod = params.rangePeriod || RANGE_PERIOD;
+            const rangeMult = params.rangeMult || RANGE_MULT;
+            const adxDiLength = params.adxDiLength || ADX_DI_LENGTH;
+            const adxSmoothing = params.adxSmoothing || ADX_SMOOTHING;
+            const adxThreshold = params.adxThreshold || ADX_THRESHOLD;
+            
+            const volume_sma = calculateVolumeSMA(historicalData, volumeLength);
+            const emaData = calculateEMA(historicalData, EMA_SOURCE, emaLength);
+            const rsiData = calculateRSI(historicalData, RSI_SOURCE, rsiLength);
+            const { smoothrng, filt, upward, downward } = calculateRangeFilter(historicalData, rangePeriod, rangeMult);
+            const { adx } = calculateADX(historicalData, adxDiLength, adxSmoothing);
+            const sarData = calculateSAR(historicalData, sarStart, sarInc, sarMax);
+            
+            const signals = [];
+            
+            for (let i = 0; i < historicalData.length; i++) {
+                const df = historicalData[i];
+                
+                const Volume_condt = i >= volumeLength && df.volume > (volume_sma[i] * volumeMult);
+                const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] > emaData[i].value;
+                const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] < emaData[i].value;
+                
+                const L_rsi = i < rsiData.length && rsiData[i].value < 80;
+                const S_rsi = i < rsiData.length && rsiData[i].value > 20;
+                
+                const hband = filt[i] + smoothrng[i];
+                const lband = filt[i] - smoothrng[i];
+                const L_RF = df.high > hband && upward[i] > 0;
+                const S_RF = df.low < lband && downward[i] > 0;
+                
+                const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+                    i < adx.length && adx[i] > adxThreshold;
+                
+                const L_sar = i < sarData.length && sarData[i].value < df.close;
+                const S_sar = i < sarData.length && sarData[i].value > df.close;
+                
+                const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+                                     isADXFilterEnabledAndAboveThreshold && 
+                                     isEMAFilterEnabledAndCloseAboveMA;
+                
+                const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+                                      isADXFilterEnabledAndAboveThreshold && 
+                                      isEMAFilterEnabledAndCloseBelowMA;
+                
+                signals.push({ long: longCondition, short: shortCondition });
+            }
+            
+            let position_size = 0;
+            let position_avg_price = 0;
+            let position_entry_time = null;
+            let equity = INITIAL_CAPITAL;
+            const trades = [];
+            const equity_curve = [];
+            
+            let trailingStopActive = false;
+            let highestPriceInPosition = 0;
+            let lowestPriceInPosition = 0;
+            let currentStopLoss = 0;
+            let trailingActivationCount = 0;
+            
+            const calculate_contracts = (price) => {
+                return (PERCENT_OF_EQUITY_TO_TRADE * equity / price * leverage);
+            };
+            
+            const is_in_long_position = () => position_size > 0;
+            const is_in_short_position = () => position_size < 0;
+            
+            const close_position = (price, reason, timestamp, isLong) => {
+                if (position_size === 0) return;
+                
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                
+                let exit_price, pnl;
+                if (isLong) {
+                    exit_price = price - slippage_amount;
+                    pnl = position_size * (exit_price - position_avg_price);
+                } else {
+                    exit_price = price + slippage_amount;
+                    pnl = Math.abs(position_size) * (position_avg_price - exit_price);
+                }
+                
+                const transaction_value = Math.abs(position_size) * exit_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                const net_pnl = pnl - commission;
+                
+                equity += net_pnl;
+                
+                trades.push({
+                    entry_time: position_entry_time,
+                    exit_time: timestamp,
+                    type: isLong ? 'long' : 'short',
+                    entry_price: position_avg_price,
+                    exit_price: exit_price,
+                    contracts: Math.abs(position_size),
+                    pnl: net_pnl,
+                    pnl_pct: (net_pnl / (Math.abs(position_size) * position_avg_price)) * 100,
+                    reason: reason,
+                    equity_after: equity
+                });
+                
+                position_size = 0;
+                position_avg_price = 0;
+                position_entry_time = null;
+                
+                trailingStopActive = false;
+                highestPriceInPosition = 0;
+                lowestPriceInPosition = 0;
+                currentStopLoss = 0;
+            };
+            
+            const strategy_entry_long = (price, timestamp) => {
+                if (is_in_long_position()) return;
+                if (is_in_short_position()) close_position(price, 'Reverse', timestamp, false);
+                
+                const contracts = calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price + slippage_amount;
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                position_size = contracts;
+                position_avg_price = entry_price;
+                position_entry_time = timestamp;
+                currentStopLoss = entry_price * (1 - stopLoss);
+                equity -= commission;
+                
+                trailingStopActive = false;
+                highestPriceInPosition = entry_price;
+                lowestPriceInPosition = 0;
+            };
+            
+            const strategy_entry_short = (price, timestamp) => {
+                if (is_in_short_position()) return;
+                if (is_in_long_position()) close_position(price, 'Reverse', timestamp, true);
+                
+                const contracts = calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price - slippage_amount;
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                position_size = -contracts;
+                position_avg_price = entry_price;
+                position_entry_time = timestamp;
+                currentStopLoss = entry_price * (1 + stopLoss);
+                equity -= commission;
+                
+                trailingStopActive = false;
+                highestPriceInPosition = 0;
+                lowestPriceInPosition = entry_price;
+            };
+            
+            const start_index = Math.max(volumeLength, rsiLength, emaLength, adxSmoothing) + 10;
+            
+            for (let i = start_index; i < historicalData.length; i++) {
+                const current_bar = historicalData[i];
+                const current_price = current_bar.close;
+                const timestamp = current_bar.time;
+                
+                equity_curve.push(equity);
+                
+                if (TRAILING_STOP_ENABLED && position_size !== 0) {
+                    const entryPrice = position_avg_price;
+                    const currentProfitPercent = is_in_long_position()
+                        ? ((current_price - entryPrice) / entryPrice) * 100 * leverage
+                        : ((entryPrice - current_price) / entryPrice) * 100 * leverage;
+                    
+                    if (!trailingStopActive && currentProfitPercent >= TRAILING_ACTIVATION_PERCENT) {
+                        trailingStopActive = true;
+                        trailingActivationCount++;
+                        
+                        if (is_in_long_position()) {
+                            highestPriceInPosition = current_price;
+                        } else {
+                            lowestPriceInPosition = current_price;
+                        }
+                    }
+                    
+                    if (trailingStopActive) {
+                        const trailingDistance = TRAILING_DISTANCE_PERCENT * 0.01;
+                        
+                        if (is_in_long_position()) {
+                            if (current_price > highestPriceInPosition) {
+                                highestPriceInPosition = current_price;
+                                const newStopLoss = current_price * (1 - trailingDistance);
+                                if (newStopLoss > currentStopLoss) {
+                                    currentStopLoss = newStopLoss;
+                                }
+                            }
+                        } else {
+                            if (current_price < lowestPriceInPosition) {
+                                lowestPriceInPosition = current_price;
+                                const newStopLoss = current_price * (1 + trailingDistance);
+                                if (newStopLoss < currentStopLoss) {
+                                    currentStopLoss = newStopLoss;
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                const slLongClose = is_in_long_position() && current_price < currentStopLoss;
+                const slShortClose = is_in_short_position() && current_price > currentStopLoss;
+                
+                // ✅ TP DIFERIT pentru LONG și SHORT
+                const tpLongClose = is_in_long_position() && 
+                    current_price > position_avg_price * (1 + takeProfitLong);
+                const tpShortClose = is_in_short_position() && 
+                    current_price < position_avg_price * (1 - takeProfitShort);
+                
+                if (slLongClose) close_position(current_price, trailingStopActive ? 'Trailing SL' : 'SL Long', timestamp, true);
+                if (slShortClose) close_position(current_price, trailingStopActive ? 'Trailing SL' : 'SL Short', timestamp, false);
+                if (tpLongClose) close_position(current_price, 'TP Long', timestamp, true);
+                if (tpShortClose) close_position(current_price, 'TP Short', timestamp, false);
+                
+                if (signals[i].long && !is_in_long_position()) strategy_entry_long(current_price, timestamp);
+                if (signals[i].short && !is_in_short_position()) strategy_entry_short(current_price, timestamp);
+            }
+            
+            if (position_size !== 0) {
+                const final_price = historicalData[historicalData.length - 1].close;
+                const final_time = historicalData[historicalData.length - 1].time;
+                close_position(final_price, 'Final', final_time, position_size > 0);
+            }
+            
+            const profit = equity - INITIAL_CAPITAL;
+            const roi = (profit / INITIAL_CAPITAL) * 100;
+            const winTrades = trades.filter(t => t.pnl > 0).length;
+            const winRate = trades.length > 0 ? (winTrades / trades.length * 100) : 0;
+            
+            let maxDrawdown = 0;
+            let peak = INITIAL_CAPITAL;
+            for (let eq of equity_curve) {
+                if (eq > peak) peak = eq;
+                const drawdown = ((peak - eq) / peak) * 100;
+                if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+            }
+            
+            const returns = [];
+            for (let i = 1; i < equity_curve.length; i++) {
+                returns.push((equity_curve[i] - equity_curve[i-1]) / equity_curve[i-1]);
+            }
+            
+            let sharpeRatio = 0;
+            if (returns.length > 0) {
+                const meanReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+                const variance = returns.reduce((sum, r) => sum + Math.pow(r - meanReturn, 2), 0) / returns.length;
+                const stdDev = Math.sqrt(variance);
+                if (stdDev > 0) sharpeRatio = (meanReturn / stdDev) * Math.sqrt(252 * 6);
+            }
+            
+            return {
+                trades: trades,
+                finalCapital: equity,
+                roi: roi,
+                winRate: winRate,
+                sharpeRatio: sharpeRatio,
+                maxDrawdown: maxDrawdown,
+                trailingActivations: trailingActivationCount
+            };
+        }
+        
+        function displayOptimizationResults() {
+            const resultsDiv = document.getElementById('optimizeResults');
+            const listDiv = document.getElementById('optimizeList');
+            
+            resultsDiv.style.display = 'block';
+            
+            const top30 = optimizationResults.slice(0, 30);
+            
+            let html = '';
+            top30.forEach((result, index) => {
+                const badge = index === 0 ? '🏆' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                
+				html += `
+					<div class="optimize-item" onclick="applyOptimizedParams(${index})">
+						<div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+							<span style="font-weight: bold;">${badge} Score: ${result.score.toFixed(1)} | ROI: ${result.roi >= 0 ? '+' : ''}${result.roi.toFixed(2)}%</span>
+						</div>
+						<div style="display: flex; justify-content: space-between; margin-bottom: 2px; font-size: 9px;">
+							<span style="color: ${result.winRate >= 50 ? '#16a34a' : '#dc2626'}">WR: ${result.winRate.toFixed(1)}%</span>
+							<span style="color: #f0b90b">Sharpe: ${result.sharpeRatio.toFixed(2)}</span>
+							<span style="color: #d1d4dc">Trades: ${result.trades.length}</span>
+						</div>
+						<div style="color: #848e9c; font-size: 8px; margin-bottom: 2px;">
+							SL: ${result.stopLoss}% | 🟢TP Long: ${result.takeProfitLong}% | 🔴TP Short: ${result.takeProfitShort}% | Lev: ${result.leverage}x
+						</div>
+						<div style="color: #848e9c; font-size: 8px; margin-bottom: 2px;">
+							SAR: ${result.sarStart?.toFixed(3) || 'N/A'} / ${result.sarInc?.toFixed(3) || 'N/A'} / ${result.sarMax?.toFixed(3) || 'N/A'}
+						</div>
+						<div style="color: #848e9c; font-size: 8px; margin-bottom: 2px;">
+							Vol: ${result.volumeMult?.toFixed(2) || 'N/A'}x (${result.volumeLength || 'N/A'}) | EMA: ${result.emaLength || 'N/A'} | RSI: ${result.rsiLength || 'N/A'}
+						</div>
+						<div style="color: #848e9c; font-size: 8px;">
+							Range: ${result.rangePeriod || 'N/A'} / ${result.rangeMult?.toFixed(2) || 'N/A'} | ADX: ${result.adxDiLength || 'N/A'} / ${result.adxSmoothing || 'N/A'} / ${result.adxThreshold || 'N/A'}
+						</div>
+                    </div>
+                `;
+            });
+            
+            listDiv.innerHTML = html;
+        }
+        
+        function applyOptimizedParams(index) {
+            const params = optimizationResults[index];
+            
+            STOP_LOSS_PERCENT = params.stopLoss * 0.01;
+            TAKE_PROFIT_LONG_PERCENT = params.takeProfitLong * 0.01;
+            TAKE_PROFIT_SHORT_PERCENT = params.takeProfitShort * 0.01;
+            LEVERAGE = params.leverage;
+            
+            document.getElementById('currentSL').textContent = `${params.stopLoss.toFixed(2)}%`;
+            document.getElementById('currentTPLong').textContent = `${params.takeProfitLong.toFixed(2)}%`;
+            document.getElementById('currentTPShort').textContent = `${params.takeProfitShort.toFixed(2)}%`;
+            document.getElementById('currentLeverage').textContent = `${params.leverage}x`;
+            
+            if (params.sarStart !== undefined) {
+                SAR_START_BASE = params.sarStart;
+                document.getElementById('currentSARStart').textContent = params.sarStart.toFixed(3);
+            }
+            if (params.sarInc !== undefined) {
+                SAR_INC_BASE = params.sarInc;
+                document.getElementById('currentSARInc').textContent = params.sarInc.toFixed(3);
+            }
+            if (params.sarMax !== undefined) {
+                SAR_MAX_BASE = params.sarMax;
+                document.getElementById('currentSARMax').textContent = params.sarMax.toFixed(3);
+            }
+            
+            if (params.volumeMult !== undefined) {
+                VOLUME_MULT = params.volumeMult;
+                document.getElementById('currentVolMult').textContent = `${params.volumeMult.toFixed(2)}x`;
+            }
+            if (params.volumeLength !== undefined) {
+                VOLUME_LENGTH = params.volumeLength;
+                document.getElementById('currentVolLen').textContent = params.volumeLength;
+            }
+            
+            if (params.emaLength !== undefined) {
+                EMA_LENGTH = params.emaLength;
+                document.getElementById('currentEMA').textContent = params.emaLength;
+            }
+            if (params.rsiLength !== undefined) {
+                RSI_LENGTH = params.rsiLength;
+                document.getElementById('currentRSI').textContent = params.rsiLength;
+            }
+            
+            if (params.rangePeriod !== undefined) {
+                RANGE_PERIOD = params.rangePeriod;
+                document.getElementById('currentRangePeriod').textContent = params.rangePeriod;
+            }
+            if (params.rangeMult !== undefined) {
+                RANGE_MULT = params.rangeMult;
+                document.getElementById('currentRangeMult').textContent = params.rangeMult.toFixed(2);
+            }
+            
+            if (params.adxDiLength !== undefined) {
+                ADX_DI_LENGTH = params.adxDiLength;
+                document.getElementById('currentADXDI').textContent = params.adxDiLength;
+            }
+            if (params.adxSmoothing !== undefined) {
+                ADX_SMOOTHING = params.adxSmoothing;
+                document.getElementById('currentADXSmooth').textContent = params.adxSmoothing;
+            }
+            if (params.adxThreshold !== undefined) {
+                ADX_THRESHOLD = params.adxThreshold;
+                document.getElementById('currentADX').textContent = params.adxThreshold;
+            }
+            
+            const paramsDiv = document.querySelector('.params-display');
+            paramsDiv.style.border = '2px solid #16a34a';
+            paramsDiv.style.animation = 'pulse 0.5s ease-in-out';
+            
+            setTimeout(() => {
+                paramsDiv.style.border = '1px solid #f0b90b';
+            }, 2000);
+            
+            console.log(`✅ Applied optimized parameters from result #${index + 1}`);
+            console.log(`🟢 TP LONG: ${params.takeProfitLong}%`);
+            console.log(`🔴 TP SHORT: ${params.takeProfitShort}%`);
+            
+            alert(`✅ Parameters Applied!\n\n📊 Performance:\nScore: ${params.score.toFixed(2)}\nROI: ${params.roi.toFixed(2)}%\nWin Rate: ${params.winRate.toFixed(1)}%\n🟢 TP LONG: ${params.takeProfitLong}%\n🔴 TP SHORT: ${params.takeProfitShort}%\n\n▶️ Run backtest to see results!`);
+        }
+        
+        async function runBacktest() {
+			document.getElementById('status').textContent = 'Running...';
+			
+			if (!mainChart) initCharts();
+			
+			if (historicalData.length === 0) {
+				const success = await loadData();
+				if (!success) {
+					alert('Failed to load data');
+					document.getElementById('status').textContent = 'Error';
+					return;
+				}
+			}
+			
+			candleSeries.setData(historicalData);
+			
+			console.log(`📊 Running backtest for ${currentPair}...`);
+			console.log(`🟢 TP LONG: ${(TAKE_PROFIT_LONG_PERCENT * 100).toFixed(2)}%`);
+			console.log(`🔴 TP SHORT: ${(TAKE_PROFIT_SHORT_PERCENT * 100).toFixed(2)}%`);
+			if (TRAILING_STOP_ENABLED) {
+				console.log(`🎯 Trailing Stop: ${TRAILING_ACTIVATION_PERCENT}% activation → ${TRAILING_DISTANCE_PERCENT}% distance`);
+			}
+			
+			const volume_sma = calculateVolumeSMA(historicalData);
+			const emaData = calculateEMA(historicalData, EMA_SOURCE, EMA_LENGTH);
+			emaSeries.setData(emaData);
+			
+			const rsiData = calculateRSI(historicalData, RSI_SOURCE, RSI_LENGTH);
+			rsiSeries.setData(rsiData);
+			
+			const { smoothrng, filt, upward, downward } = calculateRangeFilter(historicalData);
+			const { adx } = calculateADX(historicalData);
+			const sarData = calculateSAR(historicalData);
+			sarSeries.setData(sarData);
+			
+			let longSignalCount = 0;
+			let shortSignalCount = 0;
+			const signals = [];
+			
+			for (let i = 0; i < historicalData.length; i++) {
+				const df = historicalData[i];
+				
+				const Volume_condt = i >= VOLUME_LENGTH && df.volume > (volume_sma[i] * VOLUME_MULT);
+				const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+					i < emaData.length && df[EMA_SOURCE] > emaData[i].value;
+				const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+					i < emaData.length && df[EMA_SOURCE] < emaData[i].value;
+				
+				const L_rsi = i < rsiData.length && rsiData[i].value < 80;
+				const S_rsi = i < rsiData.length && rsiData[i].value > 20;
+				
+				const hband = filt[i] + smoothrng[i];
+				const lband = filt[i] - smoothrng[i];
+				const L_RF = df.high > hband && upward[i] > 0;
+				const S_RF = df.low < lband && downward[i] > 0;
+				
+				const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+					i < adx.length && adx[i] > ADX_THRESHOLD;
+				
+				const L_sar = i < sarData.length && sarData[i].value < df.close;
+				const S_sar = i < sarData.length && sarData[i].value > df.close;
+				
+				const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+									 isADXFilterEnabledAndAboveThreshold && 
+									 isEMAFilterEnabledAndCloseAboveMA;
+				
+				const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+									  isADXFilterEnabledAndAboveThreshold && 
+									  isEMAFilterEnabledAndCloseBelowMA;
+				
+				if (longCondition) longSignalCount++;
+				if (shortCondition) shortSignalCount++;
+				
+				signals.push({ long: longCondition, short: shortCondition });
+			}
+			
+			console.log(`✓ Signals detected: ${longSignalCount} LONG, ${shortSignalCount} SHORT`);
+			
+			document.getElementById('longSignals').textContent = longSignalCount;
+			document.getElementById('shortSignals').textContent = shortSignalCount;
+			
+			let position_size = 0;
+			let position_avg_price = 0;
+			let position_entry_time = null;
+			let equity = INITIAL_CAPITAL;
+			const trades = [];
+			const equity_curve = [];
+			
+			let trailingStopActive = false;
+			let highestPriceInPosition = 0;
+			let lowestPriceInPosition = 0;
+			let currentStopLoss = 0;
+			let trailingActivationCount = 0;
+			
+			const calculate_contracts = (price) => {
+				return (PERCENT_OF_EQUITY_TO_TRADE * equity / price * LEVERAGE);
+			};
+			
+			const is_in_long_position = () => position_size > 0;
+			const is_in_short_position = () => position_size < 0;
+			
+			const close_position = (price, reason, timestamp, isLong) => {
+				if (position_size === 0) return;
+				
+				const tick_size = 0.01;
+				const slippage_amount = SLIPPAGE * tick_size;
+				
+				let exit_price, pnl;
+				if (isLong) {
+					exit_price = price - slippage_amount;
+					pnl = position_size * (exit_price - position_avg_price);
+				} else {
+					exit_price = price + slippage_amount;
+					pnl = Math.abs(position_size) * (position_avg_price - exit_price);
+				}
+				
+				const transaction_value = Math.abs(position_size) * exit_price;
+				const commission = transaction_value * (COMMISSION_VALUE / 100);
+				const net_pnl = pnl - commission;
+				
+				equity += net_pnl;
+				
+				trades.push({
+					entry_time: position_entry_time,
+					exit_time: timestamp,
+					type: isLong ? 'long' : 'short',
+					entry_price: position_avg_price,
+					exit_price: exit_price,
+					contracts: Math.abs(position_size),
+					pnl: net_pnl,
+					pnl_pct: (net_pnl / (Math.abs(position_size) * position_avg_price)) * 100,
+					reason: reason,
+					equity_after: equity
+				});
+				
+				position_size = 0;
+				position_avg_price = 0;
+				position_entry_time = null;
+				
+				trailingStopActive = false;
+				highestPriceInPosition = 0;
+				lowestPriceInPosition = 0;
+				currentStopLoss = 0;
+			};
+			
+			const strategy_entry_long = (price, timestamp) => {
+				if (is_in_long_position()) return;
+				if (is_in_short_position()) close_position(price, 'Reverse', timestamp, false);
+				
+				const contracts = calculate_contracts(price);
+				const tick_size = 0.01;
+				const slippage_amount = SLIPPAGE * tick_size;
+				const entry_price = price + slippage_amount;
+				const transaction_value = contracts * entry_price;
+				const commission = transaction_value * (COMMISSION_VALUE / 100);
+				
+				position_size = contracts;
+				position_avg_price = entry_price;
+				position_entry_time = timestamp;
+				currentStopLoss = entry_price * (1 - STOP_LOSS_PERCENT);
+				equity -= commission;
+				
+				trailingStopActive = false;
+				highestPriceInPosition = entry_price;
+				lowestPriceInPosition = 0;
+			};
+			
+			const strategy_entry_short = (price, timestamp) => {
+				if (is_in_short_position()) return;
+				if (is_in_long_position()) close_position(price, 'Reverse', timestamp, true);
+				
+				const contracts = calculate_contracts(price);
+				const tick_size = 0.01;
+				const slippage_amount = SLIPPAGE * tick_size;
+				const entry_price = price - slippage_amount;
+				const transaction_value = contracts * entry_price;
+				const commission = transaction_value * (COMMISSION_VALUE / 100);
+				
+				position_size = -contracts;
+				position_avg_price = entry_price;
+				position_entry_time = timestamp;
+				currentStopLoss = entry_price * (1 + STOP_LOSS_PERCENT);
+				equity -= commission;
+				
+				trailingStopActive = false;
+				highestPriceInPosition = 0;
+				lowestPriceInPosition = entry_price;
+			};
+			
+			const start_index = Math.max(VOLUME_LENGTH, RSI_LENGTH, EMA_LENGTH, ADX_SMOOTHING) + 10;
+			const markers = [];
+			
+			for (let i = start_index; i < historicalData.length; i++) {
+				const current_bar = historicalData[i];
+				const current_price = current_bar.close;
+				const timestamp = current_bar.time;
+				
+				equity_curve.push(equity);
+				
+				if (TRAILING_STOP_ENABLED && position_size !== 0) {
+					const entryPrice = position_avg_price;
+					const currentProfitPercent = is_in_long_position()
+						? ((current_price - entryPrice) / entryPrice) * 100 * LEVERAGE
+						: ((entryPrice - current_price) / entryPrice) * 100 * LEVERAGE;
+					
+					if (!trailingStopActive && currentProfitPercent >= TRAILING_ACTIVATION_PERCENT) {
+						trailingStopActive = true;
+						trailingActivationCount++;
+						
+						if (is_in_long_position()) {
+							highestPriceInPosition = current_price;
+						} else {
+							lowestPriceInPosition = current_price;
+						}
+						
+						markers.push({
+							time: timestamp,
+							position: is_in_long_position() ? 'belowBar' : 'aboveBar',
+							color: '#9333ea',
+							shape: 'circle',
+							size: 1.5,
+							text: '🎯'
+						});
+						
+						console.log(`🎯 Trailing Stop ACTIVATED @ ${current_price.toFixed(2)} (${currentProfitPercent.toFixed(2)}% profit)`);
+					}
+					
+					if (trailingStopActive) {
+						const trailingDistance = TRAILING_DISTANCE_PERCENT * 0.01;
+						
+						if (is_in_long_position()) {
+							if (current_price > highestPriceInPosition) {
+								highestPriceInPosition = current_price;
+								const newStopLoss = current_price * (1 - trailingDistance);
+								if (newStopLoss > currentStopLoss) {
+									currentStopLoss = newStopLoss;
+								}
+							}
+						} else {
+							if (current_price < lowestPriceInPosition) {
+								lowestPriceInPosition = current_price;
+								const newStopLoss = current_price * (1 + trailingDistance);
+								if (newStopLoss < currentStopLoss) {
+									currentStopLoss = newStopLoss;
+								}
+							}
+						}
+					}
+				}
+				
+				const slLongClose = is_in_long_position() && current_price < currentStopLoss;
+				const slShortClose = is_in_short_position() && current_price > currentStopLoss;
+				
+				// ✅ TP DIFERIT pentru LONG și SHORT
+				const tpLongClose = is_in_long_position() && 
+					current_price > position_avg_price * (1 + TAKE_PROFIT_LONG_PERCENT);
+				const tpShortClose = is_in_short_position() && 
+					current_price < position_avg_price * (1 - TAKE_PROFIT_SHORT_PERCENT);
+				
+				if (slLongClose) {
+					close_position(current_price, trailingStopActive ? 'Trailing SL' : 'SL Long', timestamp, true);
+					markers.push({
+						time: timestamp,
+						position: 'aboveBar',
+						color: trailingStopActive ? '#9333ea' : '#dc2626',
+						shape: 'circle',
+						size: 2,
+						text: trailingStopActive ? '🎯SL' : 'SL'
+					});
+				}
+				
+				if (slShortClose) {
+					close_position(current_price, trailingStopActive ? 'Trailing SL' : 'SL Short', timestamp, false);
+					markers.push({
+						time: timestamp,
+						position: 'belowBar',
+						color: trailingStopActive ? '#9333ea' : '#dc2626',
+						shape: 'circle',
+						size: 2,
+						text: trailingStopActive ? '🎯SL' : 'SL'
+					});
+				}
+				
+				if (tpLongClose) {
+					close_position(current_price, 'TP Long', timestamp, true);
+					markers.push({
+						time: timestamp,
+						position: 'aboveBar',
+						color: '#16a34a',
+						shape: 'circle',
+						size: 2,
+						text: 'TP'
+					});
+				}
+				
+				if (tpShortClose) {
+					close_position(current_price, 'TP Short', timestamp, false);
+					markers.push({
+						time: timestamp,
+						position: 'belowBar',
+						color: '#16a34a',
+						shape: 'circle',
+						size: 2,
+						text: 'TP'
+					});
+				}
+				
+				if (signals[i].long && !is_in_long_position()) {
+					strategy_entry_long(current_price, timestamp);
+					markers.push({
+						time: timestamp,
+						position: 'belowBar',
+						color: '#16a34a',
+						shape: 'arrowUp',
+						size: 3,
+						text: 'L'
+					});
+				}
+				
+				if (signals[i].short && !is_in_short_position()) {
+					strategy_entry_short(current_price, timestamp);
+					markers.push({
+						time: timestamp,
+						position: 'aboveBar',
+						color: '#dc2626',
+						shape: 'arrowDown',
+						size: 3,
+						text: 'S'
+					});
+				}
+			}
+			
+			if (position_size !== 0) {
+				const final_price = historicalData[historicalData.length - 1].close;
+				const final_time = historicalData[historicalData.length - 1].time;
+				close_position(final_price, 'Final', final_time, position_size > 0);
+			}
+			
+			candleSeries.setMarkers(markers);
+			
+			const profit = equity - INITIAL_CAPITAL;
+			const profit_pct = (profit / INITIAL_CAPITAL) * 100;
+			
+			const wintrades = trades.filter(t => t.pnl > 0).length;
+			const win_rate = trades.length > 0 ? (wintrades / trades.length * 100) : 0;
+			
+			let maxDrawdown = 0;
+			let peak = INITIAL_CAPITAL;
+			for (let eq of equity_curve) {
+				if (eq > peak) peak = eq;
+				const drawdown = ((peak - eq) / peak) * 100;
+				if (drawdown > maxDrawdown) maxDrawdown = drawdown;
+			}
+			
+			const returns = [];
+			for (let i = 1; i < equity_curve.length; i++) {
+				returns.push((equity_curve[i] - equity_curve[i-1]) / equity_curve[i-1]);
+			}
+			
+			let sharpeRatio = 0;
+			if (returns.length > 0) {
+				const meanReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+				const variance = returns.reduce((sum, r) => sum + Math.pow(r - meanReturn, 2), 0) / returns.length;
+				const stdDev = Math.sqrt(variance);
+				if (stdDev > 0) {
+					sharpeRatio = (meanReturn / stdDev) * Math.sqrt(252 * 6);
+				}
+			}
+			
+			const longTrades = trades.filter(t => t.type === 'long');
+			const shortTrades = trades.filter(t => t.type === 'short');
+			const longProfit = longTrades.reduce((sum, t) => sum + t.pnl, 0);
+			const shortProfit = shortTrades.reduce((sum, t) => sum + t.pnl, 0);
+			
+			console.log('\n========================================');
+			console.log('✓ BACKTEST COMPLETE');
+			console.log('========================================');
+			console.log(`💰 Profit: ${profit.toFixed(2)} (${profit_pct.toFixed(2)}%)`);
+			console.log(`📊 Trades: ${trades.length} (${longTrades.length} LONG, ${shortTrades.length} SHORT)`);
+			console.log(`✓ Win Rate: ${win_rate.toFixed(1)}%`);
+			console.log(`📈 Sharpe: ${sharpeRatio.toFixed(2)} | DD: ${maxDrawdown.toFixed(1)}%`);
+			console.log(`🟢 Long Profit: ${longProfit.toFixed(2)}`);
+			console.log(`🔴 Short Profit: ${shortProfit.toFixed(2)}`);
+			console.log(`🟢 TP LONG: ${(TAKE_PROFIT_LONG_PERCENT * 100).toFixed(2)}%`);
+			console.log(`🔴 TP SHORT: ${(TAKE_PROFIT_SHORT_PERCENT * 100).toFixed(2)}%`);
+			if (TRAILING_STOP_ENABLED) {
+				console.log(`🎯 Trailing Activations: ${trailingActivationCount}`);
+			}
+			console.log('========================================\n');
+			
+			document.getElementById('totalTrades').textContent = trades.length;
+			document.getElementById('longTrades').textContent = longTrades.length;
+			document.getElementById('shortTrades').textContent = shortTrades.length;
+			document.getElementById('winRate').textContent = win_rate.toFixed(2) + '%';
+			document.getElementById('winRate').className = win_rate > 50 ? 
+				'result-value positive' : 'result-value negative';
+			document.getElementById('netProfit').textContent = 
+				`${profit.toFixed(2)} (${profit_pct.toFixed(2)}%)`;
+			document.getElementById('netProfit').className = profit > 0 ? 
+				'result-value positive' : 'result-value negative';
+			document.getElementById('sharpeRatio').textContent = sharpeRatio.toFixed(2);
+			document.getElementById('sharpeRatio').className = sharpeRatio > 1.5 ? 
+				'result-value positive' : (sharpeRatio > 0.5 ? 'result-value neutral' : 'result-value negative');
+			document.getElementById('maxDrawdown').textContent = maxDrawdown.toFixed(2) + '%';
+			
+			if (TRAILING_STOP_ENABLED) {
+				document.getElementById('trailingStatsRow').style.display = 'flex';
+				document.getElementById('trailingActivations').textContent = trailingActivationCount;
+			} else {
+				document.getElementById('trailingStatsRow').style.display = 'none';
+			}
+			
+			document.getElementById('longProfit').textContent = `${longProfit.toFixed(2)}`;
+			document.getElementById('longProfit').className = longProfit > 0 ? 
+				'result-value positive' : 'result-value negative';
+			document.getElementById('shortProfit').textContent = `${shortProfit.toFixed(2)}`;
+			document.getElementById('shortProfit').className = shortProfit > 0 ? 
+				'result-value positive' : 'result-value negative';
+			
+			const tradesList = document.getElementById('tradesList');
+			if (trades.length > 0) {
+				const recentTrades = trades.slice(-20).reverse();
+				tradesList.innerHTML = recentTrades.map((t, idx) => {
+					const entryDate = new Date(t.entry_time * 1000).toISOString().split('T')[0];
+					const exitDate = new Date(t.exit_time * 1000).toISOString().split('T')[0];
+					const tradeNum = trades.length - idx;
+					
+					return `
+						<div class="trade-item ${t.type === 'long' ? 'trade-long' : 'trade-short'}">
+							<div style="display: flex; justify-content: space-between;">
+								<strong>#${tradeNum} ${t.type.toUpperCase()}</strong>
+								<span class="${t.pnl > 0 ? 'positive' : 'negative'}">
+									${t.pnl > 0 ? '+' : ''}${t.pnl.toFixed(2)} (${t.pnl_pct.toFixed(2)}%)
+								</span>
+							</div>
+							<div style="color: #848e9c; font-size: 9px; margin-top: 4px;">
+								Entry: ${t.entry_price.toFixed(2)} @ ${entryDate}<br>
+								Exit: ${t.exit_price.toFixed(2)} @ ${exitDate} (${t.reason})
+							</div>
+						</div>
+					`;
+				}).join('');
+			}
+			
+			document.getElementById('status').textContent = 'Complete';
+		}
+        
+        window.addEventListener('load', () => {
+            console.log('========================================');
+            console.log('📊 BACKTEST BOT - TP DIFERIT LONG/SHORT + TRAILING STOP');
+            console.log('========================================');
+            console.log('⚡ Multi-phase parameter optimization');
+            console.log('🎯 TP diferit pentru LONG și SHORT');
+            console.log('🎯 Trailing Stop Loss simulation');
+            console.log('✅ Both LONG & SHORT positions');
+            console.log('========================================\n');
+            
+            document.getElementById('trailingStopEnabled').addEventListener('change', (e) => {
+                TRAILING_STOP_ENABLED = e.target.checked;
+                document.getElementById('trailingRow').style.display = TRAILING_STOP_ENABLED ? 'flex' : 'none';
+                console.log(`🎯 Trailing Stop ${TRAILING_STOP_ENABLED ? 'ENABLED' : 'DISABLED'}`);
+            });
+            
+            document.getElementById('trailingActivation').addEventListener('input', (e) => {
+                TRAILING_ACTIVATION_PERCENT = parseFloat(e.target.value);
+                document.getElementById('activationDisplay').textContent = TRAILING_ACTIVATION_PERCENT.toFixed(1);
+                document.getElementById('currentTrailingActivation').textContent = TRAILING_ACTIVATION_PERCENT.toFixed(1);
+            });
+            
+            document.getElementById('trailingDistance').addEventListener('input', (e) => {
+                TRAILING_DISTANCE_PERCENT = parseFloat(e.target.value);
+                document.getElementById('distanceDisplay').textContent = TRAILING_DISTANCE_PERCENT.toFixed(1);
+                document.getElementById('currentTrailingDistance').textContent = TRAILING_DISTANCE_PERCENT.toFixed(1);
+            });
+        });
+        
+        window.addEventListener('resize', () => {
+            if (mainChart) {
+                mainChart.applyOptions({
+                    width: document.getElementById('mainChart').clientWidth,
+                    height: document.getElementById('mainChart').clientHeight
+                });
+            }
+            if (rsiChart) {
+                rsiChart.applyOptions({
+                    width: document.getElementById('rsiChart').clientWidth,
+                    height: document.getElementById('rsiChart').clientHeight
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analiză Istorică ETF v3.0 - DATE ZILNICE</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b, #1e3a8a);
+    color: #fff;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    margin-bottom: 30px;
+    border: 2px solid rgba(34, 197, 94, 0.3);
+}
+
+.header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #22c55e, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.header p {
+    font-size: 16px;
+    color: #9ca3af;
+}
+
+.version-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-left: 10px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.85; transform: scale(1.05); }
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    padding: 15px 25px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: #fff;
+    text-align: center;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.btn-secondary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.btn-info { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+.card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-box {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid #3b82f6;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.alert {
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.2);
+    border-left: 4px solid #22c55e;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.2);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 4px solid #f59e0b;
+}
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.2);
+    border-left: 4px solid #ef4444;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.badge-success { background: #22c55e; color: #000; }
+.badge-warning { background: #f59e0b; color: #000; }
+.badge-danger { background: #ef4444; color: #fff; }
+.badge-info { background: #3b82f6; color: #fff; }
+
+.table-container {
+    overflow-x: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+table th {
+    background: rgba(59, 130, 246, 0.3);
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border-left: 3px solid #3b82f6;
+}
+
+.timeline-item:before {
+    content: '';
+    position: absolute;
+    left: -36px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #3b82f6;
+    border: 3px solid #0f172a;
+}
+
+.log-container {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    padding: 15px;
+    max-height: 300px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #22c55e;
+}
+
+.log-entry {
+    margin-bottom: 5px;
+    padding: 5px;
+    border-left: 2px solid #22c55e;
+    padding-left: 10px;
+}
+
+.log-error {
+    border-left-color: #ef4444;
+    color: #ef4444;
+}
+
+.log-warning {
+    border-left-color: #f59e0b;
+    color: #f59e0b;
+}
+
+.log-success {
+    border-left-color: #22c55e;
+    color: #22c55e;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 1024px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.correlation-meter {
+    position: relative;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 30px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+.correlation-fill {
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    transition: all 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 15px;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.correlation-markers {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    pointer-events: none;
+}
+
+.correlation-marker {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+.auto-fetch-panel {
+    background: rgba(139, 92, 246, 0.15);
+    border: 2px solid #8b5cf6;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>📊 Analiză Istorică ETF v3.0 <span class="version-badge">🗓️ ADAPTAT PENTRU DATE ZILNICE</span></h1>
+        <p>Sistem corect calibrat pentru date colectate zilnic - Lag Windows în ZILE nu ORE!</p>
+    </div>
+
+    <!-- Important Notice -->
+    <div class="alert alert-warning">
+        <strong>⚠️ IMPORTANT - Diferența față de versiunea anterioară:</strong><br>
+        <strong style="color:#ef4444">VERSIUNEA VECHE:</strong> Căuta corelații la 1h, 2h, 4h → <strong>GREȘIT</strong> pentru date zilnice!<br>
+        <strong style="color:#22c55e">VERSIUNEA NOUĂ:</strong> Caută corelații la <strong>1 zi, 2 zile, 3 zile, 5 zile, 7 zile</strong> → <strong>CORECT</strong> pentru datele tale!
+    </div>
+
+    <!-- Auto-Fetch Panel -->
+    <div class="auto-fetch-panel">
+        <h3 style="margin-bottom:15px">📡 Colectare Automată Date Zilnice</h3>
+        <div class="alert alert-info" style="margin-bottom:15px">
+            <strong>ℹ️ Configurare Optimă pentru Date Zilnice</strong><br>
+            Setează interval la <strong>1440 minute (24h)</strong> pentru a colecta date o dată pe zi.<br>
+            Farside.co.uk se actualizează zilnic, deci nu are sens să colectezi mai des!
+        </div>
+        
+        <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:15px">
+            <button class="btn btn-primary" id="startAutoFetchBtn">▶️ START Colectare (Zilnic)</button>
+            <button class="btn btn-danger" id="stopAutoFetchBtn" style="display:none">⏸️ STOP Colectare</button>
+            <button class="btn btn-secondary" id="fetchNowBtn">⚡ Fetch Acum</button>
+            <div style="flex:1;min-width:200px">
+                <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Interval (minute) - Recomandat: 1440 = 24h</label>
+                <input type="number" id="fetchInterval" value="1440" min="60" max="1440" 
+                       style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box" style="border-left-color:#8b5cf6">
+                <div class="stat-label">Status</div>
+                <div class="stat-value" id="autoFetchStatus" style="font-size:16px;color:#9ca3af">OPRIT</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#3b82f6">
+                <div class="stat-label">Următorul Fetch</div>
+                <div class="stat-value" id="nextFetchTime" style="font-size:16px;color:#9ca3af">--</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#22c55e">
+                <div class="stat-label">Fetch-uri Reușite</div>
+                <div class="stat-value" id="successfulFetches">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#ef4444">
+                <div class="stat-label">Fetch-uri Eșuate</div>
+                <div class="stat-value" id="failedFetches">0</div>
+            </div>
+        </div>
+
+        <div id="currentFetchInfo" style="display:none;margin-top:15px;padding:15px;background:rgba(0,0,0,0.3);border-radius:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                <strong>📡 Fetch în Progres...</strong>
+                <span id="fetchMethod" style="font-size:12px;color:#8b5cf6">Metodă 1/3</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="fetchProgress" style="width:0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn btn-primary" onclick="generateMockData(30)">📦 Adaugă 30 Zile Mock</button>
+        <button class="btn btn-primary" onclick="generateMockData(90)">📦 Adaugă 90 Zile Mock</button>
+        <button class="btn btn-secondary" onclick="runCorrelationAnalysis()">📈 Analiză Corelație</button>
+        <button class="btn btn-secondary" onclick="runLagAnalysis()">🗓️ Analiză Întârziere (ZILE)</button>
+        <button class="btn btn-warning" onclick="runPatternMatching()">🔍 Căutare Pattern-uri</button>
+        <button class="btn btn-info" onclick="exportHistoricalData()">💾 Export JSON</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑️ Șterge Tot</button>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="card">
+        <h2>📊 Statistici Date Istorice</h2>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Total Înregistrări Zilnice</div>
+                <div class="stat-value" id="totalRecords">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Înregistrări Reale</div>
+                <div class="stat-value" id="realDataCount" style="color:#22c55e">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Înregistrări Estimate</div>
+                <div class="stat-value" id="estimatedDataCount" style="color:#f59e0b">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Perioadă Timp</div>
+                <div class="stat-value" id="timespan">--</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Flux ETF Mediu</div>
+                <div class="stat-value" id="avgETFFlow">$0M</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Ultimul Flux</div>
+                <div class="stat-value" id="lastETFFlow">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Fetch Result -->
+    <div class="card" id="latestFetchCard" style="display:none">
+        <h2>📡 Ultimul Fetch Reușit</h2>
+        <div id="latestFetchContent"></div>
+    </div>
+
+    <!-- Correlation Analysis -->
+    <div class="card" id="correlationCard" style="display:none">
+        <h2>📈 Analiza Corelației (DATE ZILNICE)</h2>
+        
+        <div class="alert alert-info">
+            <strong>ℹ️ Ce este Corelația?</strong><br>
+            Măsoară cât de puternic influențează fluxurile ETF prețul Bitcoin. Interval: -1 (invers) la +1 (perfect pozitiv).
+            <br><strong>IMPORTANT:</strong> Analizăm corelația pe <strong>1 ZI și 3 ZILE</strong>, nu ore!
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <h3 style="margin-bottom:15px">Corelație 1 ZI</h3>
+                <div class="correlation-meter">
+                    <div class="correlation-fill" id="corr1dFill">
+                        <span id="corr1dValue">0.00</span>
+                    </div>
+                    <div class="correlation-markers">
+                        <span class="correlation-marker">-1.0</span>
+                        <span class="correlation-marker">0</span>
+                        <span class="correlation-marker">+1.0</span>
+                    </div>
+                </div>
+                <div style="text-align:center;margin-top:10px">
+                    <span class="badge badge-info" id="corr1dStrength">--</span>
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom:15px">Corelație 3 ZILE</h3>
+                <div class="correlation-meter">
+                    <div class="correlation-fill" id="corr3dFill">
+                        <span id="corr3dValue">0.00</span>
+                    </div>
+                    <div class="correlation-markers">
+                        <span class="correlation-marker">-1.0</span>
+                        <span class="correlation-marker">0</span>
+                        <span class="correlation-marker">+1.0</span>
+                    </div>
+                </div>
+                <div style="text-align:center;margin-top:10px">
+                    <span class="badge badge-info" id="corr3dStrength">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="correlationInterpretation" style="margin-top:20px"></div>
+
+        <h3 style="margin:20px 0 10px 0">Analiza pe Segmente</h3>
+        <div class="stats-grid">
+            <div class="stat-box" style="border-left-color:#22c55e">
+                <div class="stat-label">Intrări Mari (>$300M)</div>
+                <div class="stat-value" id="strongInflows">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#ef4444">
+                <div class="stat-label">Ieșiri Mari (<-$200M)</div>
+                <div class="stat-value" id="strongOutflows">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lag Window Analysis -->
+    <div class="card" id="lagCard" style="display:none">
+        <h2>🗓️ Analiza Ferestrei de Întârziere (ZILE)</h2>
+        
+        <div class="alert alert-warning">
+            <strong>⏰ Ce este Fereastra de Întârziere?</strong><br>
+            Întârzierea de timp între fluxurile ETF și reacția prețului. <br>
+            <strong>ADAPTAT:</strong> Căutăm lag-uri de <strong>1, 2, 3, 5, 7 ZILE</strong> (nu ore!)
+        </div>
+
+        <div class="alert alert-success" id="bestLagAlert" style="display:none">
+            <strong id="bestLagTitle">🎯 CEA MAI BUNĂ FEREASTRĂ</strong>
+            <div id="bestLagDetails" style="margin-top:10px"></div>
+        </div>
+
+        <h3 style="margin:20px 0 10px 0">Toate Ferestrele de Întârziere Testate (ZILE)</h3>
+        <div class="table-container">
+            <table id="lagTable">
+                <thead>
+                    <tr>
+                        <th>Fereastră Întârziere (ZILE)</th>
+                        <th>Corelație</th>
+                        <th>Putere</th>
+                        <th>Succes Flux Pozitiv</th>
+                        <th>Succes Flux Negativ</th>
+                        <th>Mostre</th>
+                    </tr>
+                </thead>
+                <tbody id="lagTableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div id="lagRecommendations" style="margin-top:20px"></div>
+    </div>
+
+    <!-- Pattern Matching -->
+    <div class="card" id="patternCard" style="display:none">
+        <h2>🔍 Căutare Pattern-uri Similare</h2>
+        
+        <div class="alert alert-info">
+            <strong>🔍 Ce este Căutarea de Pattern-uri?</strong><br>
+            Găsește situații istorice similare cu fluxurile ETF actuale și arată ce s-a întâmplat apoi.
+            <br>Folosește toleranță de ±20% pentru potrivirea similară.
+        </div>
+
+        <div style="background:rgba(139,92,246,0.2);padding:20px;border-radius:8px;margin-bottom:20px">
+            <h3 style="margin-bottom:15px">🎯 Scenariu de Test</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px">
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux Net ETF ($M)</label>
+                    <input type="number" id="testETFFlow" value="450" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux IBIT ($M)</label>
+                    <input type="number" id="testIBITFlow" value="280" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+            </div>
+            <button class="btn btn-warning" onclick="runPatternMatching()" style="margin-top:15px;width:100%">
+                🔍 Găsește Pattern-uri Similare
+            </button>
+        </div>
+
+        <div id="patternPrediction" style="display:none"></div>
+
+        <h3 style="margin:20px 0 10px 0">Evenimente Istorice Similare</h3>
+        <div id="patternMatches"></div>
+    </div>
+
+    <!-- Timeline Visualization -->
+    <div class="card">
+        <h2>📅 Cronologie Istorică (Ultimele 30 Zile)</h2>
+        <div class="timeline" id="timelineContainer">
+            <p style="color:#9ca3af">Pornește colectarea automată sau adaugă date mock...</p>
+        </div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="card">
+        <h2>📝 Jurnal de Sistem</h2>
+        <div class="log-container" id="logContainer">
+            <div class="log-entry log-success">[SISTEM] Analiză Istorică ETF v3.0 - ADAPTAT PENTRU DATE ZILNICE ✅</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// ==================== STORAGE & DATA MANAGEMENT =============================
+// ============================================================================
+
+var historicalData = [];
+var autoFetchInterval = null;
+var autoFetchStats = {
+    successCount: 0,
+    failureCount: 0,
+    isRunning: false,
+    nextFetchTime: null
+};
+
+var currentBTCPrice = 67000;
+
+// Constante pentru date ZILNICE (nu orare!)
+const ONE_DAY_MS = 86400000; // 24 ore în milisecunde
+const TOLERANCE_MS = 3600000; // ±1 oră toleranță pentru matching
+
+// Load data from localStorage
+function loadHistoricalData() {
+    try {
+        var saved = localStorage.getItem('etf_historical_data_v3_daily');
+        if (saved) {
+            historicalData = JSON.parse(saved);
+            log('✅ Încărcat ' + historicalData.length + ' înregistrări ZILNICE din storage', 'success');
+            updateStatsDisplay();
+            updateTimeline();
+        }
+    } catch (e) {
+        log('❌ Eroare încărcare date: ' + e.message, 'error');
+    }
+}
+
+// Save data to localStorage
+function saveHistoricalData() {
+    try {
+        localStorage.setItem('etf_historical_data_v3_daily', JSON.stringify(historicalData));
+        log('💾 Salvat ' + historicalData.length + ' înregistrări în storage', 'success');
+    } catch (e) {
+        log('❌ Eroare salvare date: ' + e.message, 'error');
+    }
+}
+
+// ============================================================================
+// ==================== FARSIDE DATA FETCHING =================================
+// ============================================================================
+
+async function fetchRealETFData() {
+    log('📡 Încercare obținere date reale Farside...', 'info');
+    
+    var currentFetchInfo = document.getElementById('currentFetchInfo');
+    currentFetchInfo.style.display = 'block';
+    
+    var methods = [
+        {
+            name: 'AllOrigins CORS Proxy',
+            fetch: async () => {
+                updateFetchProgress(1, 3, 'AllOrigins CORS Proxy');
+                var response = await fetch('https://api.allorigins.win/raw?url=' + 
+                    encodeURIComponent('https://farside.co.uk/btc/'), {
+                    headers: { 'Accept': 'text/html' },
+                    timeout: 10000
+                });
+                return await response.text();
+            }
+        },
+        {
+            name: 'CorsProxy.io',
+            fetch: async () => {
+                updateFetchProgress(2, 3, 'CorsProxy.io');
+                var response = await fetch('https://corsproxy.io/?' + 
+                    encodeURIComponent('https://farside.co.uk/btc/'), {
+                    timeout: 10000
+                });
+                return await response.text();
+            }
+        },
+        {
+            name: 'Direct Fetch',
+            fetch: async () => {
+                updateFetchProgress(3, 3, 'Direct Fetch');
+                var response = await fetch('https://farside.co.uk/btc/', {
+                    mode: 'cors',
+                    headers: { 'Accept': 'text/html' },
+                    timeout: 10000
+                });
+                return await response.text();
+            }
+        }
+    ];
+    
+    for (var i = 0; i < methods.length; i++) {
+        try {
+            log('🔄 Încercare metodă ' + (i + 1) + '/3: ' + methods[i].name, 'info');
+            
+            var html = await methods[i].fetch();
+            
+            if (html && html.length > 100) {
+                var parsed = parseFarsideHTML(html);
+                if (parsed.success) {
+                    log('✅ SUCCESS! Date reale obținute via ' + methods[i].name, 'success');
+                    currentFetchInfo.style.display = 'none';
+                    
+                    await updateBTCPrice();
+                    
+                    // Salvează ca dată ZILNICĂ
+                    var snapshot = {
+                        timestamp: Date.now(),
+                        date: new Date().toISOString(),
+                        etf: {
+                            netFlow: parsed.totalFlow,
+                            ibit: parsed.ibit,
+                            arkb: parsed.arkb,
+                            fbtc: parsed.fbtc,
+                            bitwise: parsed.bitwise,
+                            institutionalScore: calculateInstitutionalScore(parsed)
+                        },
+                        price: currentBTCPrice,
+                        market: await getMarketData(),
+                        dataSource: 'farside',
+                        dataType: 'daily' // Marchează ca fiind dată zilnică
+                    };
+                    
+                    historicalData.push(snapshot);
+                    saveHistoricalData();
+                    
+                    autoFetchStats.successCount++;
+                    updateAutoFetchStats();
+                    updateStatsDisplay();
+                    updateTimeline();
+                    displayLatestFetch(snapshot);
+                    
+                    return true;
+                }
+            }
+        } catch (e) {
+            log('⚠️ Metodă ' + (i + 1) + ' eșuată: ' + e.message, 'warning');
+        }
+    }
+    
+    log('❌ Toate metodele Farside au eșuat - folosesc estimare', 'error');
+    currentFetchInfo.style.display = 'none';
+    
+    await useFallbackEstimation();
+    
+    autoFetchStats.failureCount++;
+    updateAutoFetchStats();
+    
+    return false;
+}
+
+function parseFarsideHTML(html) {
+    try {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, 'text/html');
+        var tables = doc.querySelectorAll('table');
+        
+        if (tables.length === 0) {
+            log('⚠️ Niciun tabel găsit în HTML-ul Farside', 'warning');
+            return { success: false };
+        }
+        
+        log('🔍 Găsite ' + tables.length + ' tabele, parsare...', 'info');
+        
+        for (var table of tables) {
+            var rows = table.querySelectorAll('tr');
+            
+            for (var i = rows.length - 1; i >= 0; i--) {
+                var cells = rows[i].querySelectorAll('td');
+                
+                if (cells.length >= 8) {
+                    var ibit = parseFloat(cells[1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var fbtc = parseFloat(cells[2]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var arkb = parseFloat(cells[3]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var bitwise = parseFloat(cells[4]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    var totalFlow = parseFloat(cells[cells.length - 1]?.textContent?.replace(/[^0-9.-]/g, '') || '0');
+                    
+                    if (!isNaN(ibit) || !isNaN(totalFlow)) {
+                        log('✅ Date Farside parsate: IBIT=' + ibit + 'M, Total=' + totalFlow + 'M', 'success');
+                        return {
+                            success: true,
+                            ibit: ibit,
+                            fbtc: fbtc,
+                            arkb: arkb,
+                            bitwise: bitwise,
+                            totalFlow: totalFlow || (ibit + fbtc + arkb + bitwise)
+                        };
+                    }
+                }
+            }
+        }
+        
+        return { success: false };
+    } catch (e) {
+        log('❌ Eroare parsare HTML: ' + e.message, 'error');
+        return { success: false };
+    }
+}
+
+async function useFallbackEstimation() {
+    log('🔄 Folosesc estimare bazată pe date de piață...', 'info');
+    
+    await updateBTCPrice();
+    var marketData = await getMarketData();
+    var estimatedFlow = estimateETFFlowFromMarket(marketData);
+    
+    var snapshot = {
+        timestamp: Date.now(),
+        date: new Date().toISOString(),
+        etf: {
+            netFlow: estimatedFlow.total,
+            ibit: estimatedFlow.ibit,
+            arkb: estimatedFlow.arkb,
+            fbtc: estimatedFlow.fbtc,
+            bitwise: estimatedFlow.bitwise,
+            institutionalScore: calculateInstitutionalScore(estimatedFlow)
+        },
+        price: currentBTCPrice,
+        market: marketData,
+        dataSource: 'estimated',
+        dataType: 'daily'
+    };
+    
+    historicalData.push(snapshot);
+    saveHistoricalData();
+    
+    updateStatsDisplay();
+    updateTimeline();
+    displayLatestFetch(snapshot);
+    
+    log('⚠️ Salvat snapshot estimat (nu date reale)', 'warning');
+}
+
+function estimateETFFlowFromMarket(marketData) {
+    if (!marketData) return {total: 0, ibit: 0, arkb: 0, fbtc: 0, bitwise: 0};
+    
+    var change = marketData.change24h;
+    var volume = marketData.volume24h;
+    var vr = volume / 35e9;
+    
+    var baseFlow = 0;
+    
+    if (Math.abs(change) > 3 && vr > 1.3) {
+        baseFlow = change > 0 ? 500 : -500;
+    } else if (Math.abs(change) > 2 && vr > 1.2) {
+        baseFlow = change > 0 ? 350 : -350;
+    } else if (Math.abs(change) > 1) {
+        baseFlow = change > 0 ? 200 : -200;
+    } else {
+        baseFlow = change * 80;
+    }
+    
+    var hour = new Date().getUTCHours();
+    if (hour >= 13 && hour <= 20) {
+        baseFlow *= 1.3;
+    }
+    
+    var total = baseFlow;
+    var ibit = total * 0.44;
+    var arkb = total * 0.24;
+    var fbtc = total * 0.18;
+    var bitwise = total * 0.14;
+    
+    return {
+        total: Math.round(total),
+        ibit: Math.round(ibit),
+        arkb: Math.round(arkb),
+        fbtc: Math.round(fbtc),
+        bitwise: Math.round(bitwise)
+    };
+}
+
+function calculateInstitutionalScore(etfData) {
+    var netFlow = etfData.totalFlow || etfData.total || 0;
+    var ibit = etfData.ibit || 0;
+    
+    var score = 5;
+    
+    if (netFlow > 400) score += 3;
+    else if (netFlow > 200) score += 2;
+    else if (netFlow > 0) score += 1;
+    else if (netFlow < -200) score -= 2;
+    else if (netFlow < 0) score -= 1;
+    
+    if (ibit > 200 && netFlow > 400) {
+        score += 2;
+    }
+    
+    return Math.max(0, Math.min(10, score));
+}
+
+async function updateBTCPrice() {
+    try {
+        var response = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT');
+        var data = await response.json();
+        currentBTCPrice = parseFloat(data.lastPrice);
+        return currentBTCPrice;
+    } catch (e) {
+        log('⚠️ Eroare obținere preț BTC: ' + e.message, 'warning');
+        return currentBTCPrice;
+    }
+}
+
+async function getMarketData() {
+    try {
+        var response = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT');
+        var data = await response.json();
+        
+        return {
+            change24h: parseFloat(data.priceChangePercent),
+            volume24h: parseFloat(data.volume) * parseFloat(data.lastPrice),
+            volRatio: parseFloat(data.volume) / 30000
+        };
+    } catch (e) {
+        log('⚠️ Eroare obținere date piață: ' + e.message, 'warning');
+        return {
+            change24h: 0,
+            volume24h: 0,
+            volRatio: 1
+        };
+    }
+}
+
+// ============================================================================
+// ==================== AUTO-FETCH SYSTEM =====================================
+// ============================================================================
+
+function startAutoFetch() {
+    var intervalMinutes = parseInt(document.getElementById('fetchInterval').value);
+    
+    if (intervalMinutes < 60) {
+        alert('⚠️ Intervalul minim este 60 minute! Pentru date zilnice, recomandăm 1440 min (24h).');
+        return;
+    }
+    
+    autoFetchStats.isRunning = true;
+    
+    document.getElementById('startAutoFetchBtn').style.display = 'none';
+    document.getElementById('stopAutoFetchBtn').style.display = 'inline-block';
+    document.getElementById('fetchInterval').disabled = true;
+    
+    log('▶️ Colectare automată START - interval: ' + intervalMinutes + ' minute (' + (intervalMinutes/60).toFixed(1) + 'h)', 'success');
+    
+    fetchRealETFData();
+    
+    autoFetchInterval = setInterval(function() {
+        fetchRealETFData();
+    }, intervalMinutes * 60 * 1000);
+    
+    updateNextFetchCountdown(intervalMinutes);
+}
+
+function stopAutoFetch() {
+    if (autoFetchInterval) {
+        clearInterval(autoFetchInterval);
+        autoFetchInterval = null;
+    }
+    
+    autoFetchStats.isRunning = false;
+    
+    document.getElementById('startAutoFetchBtn').style.display = 'inline-block';
+    document.getElementById('stopAutoFetchBtn').style.display = 'none';
+    document.getElementById('fetchInterval').disabled = false;
+    
+    document.getElementById('autoFetchStatus').textContent = 'OPRIT';
+    document.getElementById('autoFetchStatus').style.color = '#ef4444';
+    document.getElementById('nextFetchTime').textContent = '--';
+    
+    log('⏸️ Colectare automată OPRITĂ', 'warning');
+}
+
+function updateNextFetchCountdown(intervalMinutes) {
+    if (!autoFetchStats.isRunning) return;
+    
+    var nextTime = Date.now() + (intervalMinutes * 60 * 1000);
+    autoFetchStats.nextFetchTime = nextTime;
+    
+    var countdownInterval = setInterval(function() {
+        if (!autoFetchStats.isRunning) {
+            clearInterval(countdownInterval);
+            return;
+        }
+        
+        var remaining = Math.max(0, autoFetchStats.nextFetchTime - Date.now());
+        var hours = Math.floor(remaining / 3600000);
+        var minutes = Math.floor((remaining % 3600000) / 60000);
+        var seconds = Math.floor((remaining % 60000) / 1000);
+        
+        document.getElementById('autoFetchStatus').textContent = 'ACTIV';
+        document.getElementById('autoFetchStatus').style.color = '#22c55e';
+        document.getElementById('nextFetchTime').textContent = hours + 'h ' + minutes + 'm ' + seconds + 's';
+        
+        if (remaining === 0) {
+            autoFetchStats.nextFetchTime = Date.now() + (intervalMinutes * 60 * 1000);
+        }
+    }, 1000);
+}
+
+function updateFetchProgress(current, total, method) {
+    var progress = (current / total) * 100;
+    document.getElementById('fetchProgress').style.width = progress + '%';
+    document.getElementById('fetchMethod').textContent = 'Metodă ' + current + '/' + total + ': ' + method;
+}
+
+function updateAutoFetchStats() {
+    document.getElementById('successfulFetches').textContent = autoFetchStats.successCount;
+    document.getElementById('failedFetches').textContent = autoFetchStats.failureCount;
+}
+
+// ============================================================================
+// ==================== UI DISPLAY FUNCTIONS ==================================
+// ============================================================================
+
+function updateStatsDisplay() {
+    document.getElementById('totalRecords').textContent = historicalData.length;
+    
+    var realCount = historicalData.filter(d => d.dataSource === 'farside').length;
+    var estimatedCount = historicalData.filter(d => d.dataSource === 'estimated').length;
+    
+    document.getElementById('realDataCount').textContent = realCount;
+    document.getElementById('estimatedDataCount').textContent = estimatedCount;
+    
+    if (historicalData.length > 0) {
+        var first = new Date(historicalData[0].timestamp);
+        var last = new Date(historicalData[historicalData.length - 1].timestamp);
+        var days = Math.floor((last - first) / (1000 * 60 * 60 * 24));
+        document.getElementById('timespan').textContent = days + ' zile';
+        
+        var avgFlow = historicalData.reduce((sum, d) => sum + d.etf.netFlow, 0) / historicalData.length;
+        document.getElementById('avgETFFlow').textContent = '$' + avgFlow.toFixed(0) + 'M';
+        
+        var latest = historicalData[historicalData.length - 1];
+        var flowColor = latest.etf.netFlow >= 0 ? '#22c55e' : '#ef4444';
+        document.getElementById('lastETFFlow').innerHTML = 
+            '<span style="color:' + flowColor + '">' + 
+            (latest.etf.netFlow >= 0 ? '+' : '') + '$' + latest.etf.netFlow.toFixed(0) + 'M</span>';
+    }
+}
+
+function displayLatestFetch(snapshot) {
+    var card = document.getElementById('latestFetchCard');
+    var content = document.getElementById('latestFetchContent');
+    
+    var sourceColor = snapshot.dataSource === 'farside' ? '#22c55e' : '#f59e0b';
+    var sourceText = snapshot.dataSource === 'farside' ? '✅ DATE REALE FARSIDE' : '⚠️ DATE ESTIMATE';
+    
+    var html = '<div class="alert" style="background:rgba(' + 
+        (snapshot.dataSource === 'farside' ? '34,197,94' : '245,158,11') + 
+        ',0.2);border-left-color:' + sourceColor + '">';
+    html += '<div style="font-size:16px;font-weight:bold;margin-bottom:10px;color:' + sourceColor + '">' + sourceText + '</div>';
+    html += '<div style="font-size:14px;line-height:1.8">';
+    html += '<strong>🗓️ Dată:</strong> ' + new Date(snapshot.timestamp).toLocaleDateString('ro-RO') + '<br>';
+    html += '<strong>💰 Preț BTC:</strong> $' + snapshot.price.toLocaleString() + '<br>';
+    html += '<strong>📊 Flux Net ETF:</strong> <span style="color:' + (snapshot.etf.netFlow >= 0 ? '#22c55e' : '#ef4444') + '">' + 
+        (snapshot.etf.netFlow >= 0 ? '+' : '') + '$' + snapshot.etf.netFlow + 'M</span><br>';
+    html += '<strong>🏦 IBIT (BlackRock):</strong> $' + snapshot.etf.ibit + 'M<br>';
+    html += '<strong>📈 ARKB (ARK):</strong> $' + snapshot.etf.arkb + 'M<br>';
+    html += '<strong>📷 FBTC (Fidelity):</strong> $' + snapshot.etf.fbtc + 'M<br>';
+    html += '<strong>⭐ Score Instituțional:</strong> ' + snapshot.etf.institutionalScore + '/10';
+    html += '</div>';
+    html += '</div>';
+    
+    content.innerHTML = html;
+    card.style.display = 'block';
+    
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateTimeline() {
+    var container = document.getElementById('timelineContainer');
+    
+    if (historicalData.length === 0) {
+        container.innerHTML = '<p style="color:#9ca3af">Nu sunt date disponibile. Pornește colectarea automată sau adaugă date mock.</p>';
+        return;
+    }
+    
+    var recentData = historicalData.slice(-30).reverse();
+    var html = '';
+    
+    recentData.forEach(function(record) {
+        var flowColor = record.etf.netFlow > 0 ? '#22c55e' : '#ef4444';
+        var sourceColor = record.dataSource === 'farside' ? '#22c55e' : (record.dataSource === 'mock' ? '#8b5cf6' : '#f59e0b');
+        var sourceIcon = record.dataSource === 'farside' ? '✅' : (record.dataSource === 'mock' ? '🎲' : '⚠️');
+        var sourceText = record.dataSource === 'farside' ? 'REAL' : (record.dataSource === 'mock' ? 'MOCK' : 'ESTIMAT');
+        
+        html += '<div class="timeline-item" style="border-left-color:' + flowColor + '">';
+        html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
+        html += '<div style="font-size:13px;font-weight:bold">' + new Date(record.timestamp).toLocaleDateString('ro-RO', {weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'}) + '</div>';
+        html += '<span style="font-size:10px;color:' + sourceColor + '">' + sourceIcon + ' ' + sourceText + '</span>';
+        html += '</div>';
+        html += '<div style="font-size:14px;margin-bottom:8px">';
+        html += '<strong>Flux ETF:</strong> <span style="color:' + flowColor + '">$' + record.etf.netFlow.toFixed(0) + 'M</span> | ';
+        html += '<strong>IBIT:</strong> $' + record.etf.ibit.toFixed(0) + 'M';
+        html += '</div>';
+        html += '<div style="font-size:13px;color:#9ca3af">';
+        html += '<strong>Preț:</strong> $' + record.price.toFixed(0) + ' | ';
+        html += '<strong>Schimbare 24h:</strong> <span style="color:' + (record.market.change24h > 0 ? '#22c55e' : '#ef4444') + '">' + 
+            (record.market.change24h > 0 ? '+' : '') + record.market.change24h.toFixed(2) + '%</span>';
+        html += '</div>';
+        html += '</div>';
+    });
+    
+    container.innerHTML = html;
+}
+
+// ============================================================================
+// ==================== MOCK DATA GENERATION (DAILY) ==========================
+// ============================================================================
+
+function generateMockData(days) {
+    log('🎲 Generare ' + days + ' zile de date mock pentru testare...', 'info');
+    
+    var basePrice = currentBTCPrice;
+    var baseTime = Date.now() - (days * ONE_DAY_MS);
+    
+    for (var i = 0; i < days; i++) {
+        var etfFlow = generateRealisticETFFlow();
+        
+        var etfInfluence = etfFlow * 0.003;
+        var noise = (Math.random() - 0.5) * 2;
+        var priceChange = etfInfluence * 0.7 + noise * 0.3;
+        
+        basePrice = basePrice * (1 + priceChange / 100);
+        
+        var snapshot = {
+            timestamp: baseTime + (i * ONE_DAY_MS),
+            date: new Date(baseTime + (i * ONE_DAY_MS)).toISOString(),
+            etf: {
+                netFlow: etfFlow,
+                ibit: etfFlow * 0.44,
+                arkb: etfFlow * 0.24,
+                fbtc: etfFlow * 0.18,
+                bitwise: etfFlow * 0.14,
+                institutionalScore: etfFlow > 300 ? 8 : etfFlow < -200 ? 3 : 5
+            },
+            price: basePrice,
+            market: {
+                change24h: priceChange,
+                volume24h: 30000000000 + Math.random() * 10000000000,
+                volRatio: 0.8 + Math.random() * 0.6
+            },
+            dataSource: 'mock',
+            dataType: 'daily'
+        };
+        
+        historicalData.push(snapshot);
+    }
+    
+    saveHistoricalData();
+    updateStatsDisplay();
+    updateTimeline();
+    
+    log('✅ Generat ' + days + ' zile de date mock cu succes', 'success');
+}
+
+function generateRealisticETFFlow() {
+    var rand = Math.random();
+    
+    if (rand < 0.4) return 300 + Math.random() * 300;
+    else if (rand < 0.7) return 100 + Math.random() * 200;
+    else if (rand < 0.9) return -100 + Math.random() * 200;
+    else return -600 + Math.random() * 400;
+}
+
+// ============================================================================
+// ==================== ANALYSIS FUNCTIONS (ADAPTED FOR DAILY) ===============
+// ============================================================================
+
+function runCorrelationAnalysis() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date pentru analiză (minim 10 zile)');
+        return;
+    }
+    
+    log('📈 Rulare analiză corelație (DATE ZILNICE)...', 'info');
+    
+    var result = calculateCorrelation();
+    displayCorrelationResults(result);
+    
+    log('✅ Analiză corelație completă', 'success');
+}
+
+function calculateCorrelation() {
+    var data = historicalData;
+    
+    var pairs1d = [];
+    var pairs3d = [];
+    
+    for (var i = 0; i < data.length - 1; i++) {
+        var current = data[i];
+        
+        // Găsește 1 ZI mai târziu (±1h toleranță)
+        var oneDayLater = data.find(d => 
+            Math.abs(d.timestamp - (current.timestamp + ONE_DAY_MS)) < TOLERANCE_MS
+        );
+        if (oneDayLater) {
+            var priceChange1d = ((oneDayLater.price - current.price) / current.price) * 100;
+            pairs1d.push({ flow: current.etf.netFlow, change: priceChange1d });
+        }
+        
+        // Găsește 3 ZILE mai târziu
+        var threeDaysLater = data.find(d => 
+            Math.abs(d.timestamp - (current.timestamp + (3 * ONE_DAY_MS))) < TOLERANCE_MS
+        );
+        if (threeDaysLater) {
+            var priceChange3d = ((threeDaysLater.price - current.price) / current.price) * 100;
+            pairs3d.push({ flow: current.etf.netFlow, change: priceChange3d });
+        }
+    }
+    
+    var corr1d = calculatePearsonCorrelation(pairs1d);
+    var corr3d = calculatePearsonCorrelation(pairs3d);
+    
+    return {
+        success: true,
+        overall: {
+            correlation1d: corr1d.toFixed(2),
+            strength1d: getCorrelationStrength(corr1d),
+            correlation3d: corr3d.toFixed(2),
+            strength3d: getCorrelationStrength(corr3d)
+        },
+        interpretation: generateCorrelationInterpretation(corr1d, corr3d),
+        segments: calculateSegmentAnalysis()
+    };
+}
+
+function calculatePearsonCorrelation(pairs) {
+    if (pairs.length < 2) return 0;
+    
+    var n = pairs.length;
+    var sumX = pairs.reduce((sum, p) => sum + p.flow, 0);
+    var sumY = pairs.reduce((sum, p) => sum + p.change, 0);
+    var sumXY = pairs.reduce((sum, p) => sum + (p.flow * p.change), 0);
+    var sumX2 = pairs.reduce((sum, p) => sum + (p.flow * p.flow), 0);
+    var sumY2 = pairs.reduce((sum, p) => sum + (p.change * p.change), 0);
+    
+    var numerator = (n * sumXY) - (sumX * sumY);
+    var denominator = Math.sqrt(((n * sumX2) - (sumX * sumX)) * ((n * sumY2) - (sumY * sumY)));
+    
+    if (denominator === 0) return 0;
+    
+    return numerator / denominator;
+}
+
+function getCorrelationStrength(corr) {
+    var abs = Math.abs(corr);
+    if (abs >= 0.7) return 'FOARTE PUTERNIC';
+    if (abs >= 0.5) return 'PUTERNIC';
+    if (abs >= 0.3) return 'MODERAT';
+    if (abs >= 0.1) return 'SLAB';
+    return 'FOARTE SLAB';
+}
+
+function generateCorrelationInterpretation(corr1d, corr3d) {
+    var interpretation = [];
+    
+    interpretation.push('📅 ANALIZĂ PE DATE ZILNICE (nu orare!)');
+    
+    if (corr1d > 0.5) {
+        interpretation.push('✅ Corelație puternică pe 1 ZI - fluxurile ETF influențează prețul în ziua următoare');
+    } else if (corr1d > 0.3) {
+        interpretation.push('📊 Corelație moderată pe 1 ZI - efectul este detectabil dar nu foarte puternic');
+    } else {
+        interpretation.push('⚠️ Corelație slabă pe 1 ZI - reacția pieței este întârziată sau influențată de alți factori');
+    }
+    
+    if (corr3d > 0.5) {
+        interpretation.push('✅ Corelație puternică pe 3 ZILE - tendințele ETF se confirmă pe termen mediu');
+    } else if (corr3d > 0.3) {
+        interpretation.push('📊 Corelație moderată pe 3 ZILE - efectul cumulativ se observă treptat');
+    } else {
+        interpretation.push('⚠️ Corelație slabă pe 3 ZILE - alți factori dominează mișcarea prețului');
+    }
+    
+    if (corr3d > corr1d) {
+        interpretation.push('⏰ Lag detectat: efectul ETF se întărește în timp (3 zile > 1 zi)');
+    }
+    
+    return interpretation;
+}
+
+function calculateSegmentAnalysis() {
+    var strongInflows = historicalData.filter(d => d.etf.netFlow > 300);
+    var strongOutflows = historicalData.filter(d => d.etf.netFlow < -200);
+    
+    return {
+        strongInflows: {
+            count: strongInflows.length,
+            avgChange: strongInflows.length > 0 ? 
+                (strongInflows.reduce((sum, d) => sum + d.market.change24h, 0) / strongInflows.length).toFixed(2) : 0
+        },
+        strongOutflows: {
+            count: strongOutflows.length,
+            avgChange: strongOutflows.length > 0 ?
+                (strongOutflows.reduce((sum, d) => sum + d.market.change24h, 0) / strongOutflows.length).toFixed(2) : 0
+        }
+    };
+}
+
+function displayCorrelationResults(result) {
+    document.getElementById('correlationCard').style.display = 'block';
+    
+    var corr1d = parseFloat(result.overall.correlation1d);
+    updateCorrelationMeter('corr1d', corr1d, result.overall.strength1d);
+    
+    var corr3d = parseFloat(result.overall.correlation3d);
+    updateCorrelationMeter('corr3d', corr3d, result.overall.strength3d);
+    
+    var interpHtml = '<div class="alert alert-success">';
+    interpHtml += '<strong>📊 Interpretare:</strong><br>';
+    result.interpretation.forEach(function(line) {
+        interpHtml += line + '<br>';
+    });
+    interpHtml += '</div>';
+    document.getElementById('correlationInterpretation').innerHTML = interpHtml;
+    
+    document.getElementById('strongInflows').textContent = result.segments.strongInflows.count;
+    document.getElementById('strongOutflows').textContent = result.segments.strongOutflows.count;
+    
+    document.getElementById('correlationCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateCorrelationMeter(id, value, strength) {
+    var fill = document.getElementById(id + 'Fill');
+    var valueSpan = document.getElementById(id + 'Value');
+    var strengthBadge = document.getElementById(id + 'Strength');
+    
+    var width = ((value + 1) / 2) * 100;
+    fill.style.width = width + '%';
+    valueSpan.textContent = value.toFixed(2);
+    
+    if (Math.abs(value) >= 0.7) {
+        fill.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
+    } else if (Math.abs(value) >= 0.5) {
+        fill.style.background = 'linear-gradient(90deg, #3b82f6, #2563eb)';
+    } else if (Math.abs(value) >= 0.3) {
+        fill.style.background = 'linear-gradient(90deg, #f59e0b, #d97706)';
+    } else {
+        fill.style.background = 'linear-gradient(90deg, #9ca3af, #6b7280)';
+    }
+    
+    strengthBadge.textContent = strength;
+    strengthBadge.className = 'badge ' + 
+        (strength.includes('FOARTE PUTERNIC') ? 'badge-success' :
+         strength.includes('PUTERNIC') ? 'badge-info' :
+         strength.includes('MODERAT') ? 'badge-warning' : 'badge-danger');
+}
+
+function runLagAnalysis() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date pentru analiză lag (minim 10 zile)');
+        return;
+    }
+    
+    log('🗓️ Rulare analiză lag windows (ZILE)...', 'info');
+    
+    var result = calculateLagWindows();
+    displayLagResults(result);
+    
+    log('✅ Analiză lag completă', 'success');
+}
+
+function calculateLagWindows() {
+    // LAG-URI ÎN ZILE, NU ORE!
+    var lags = [
+        { days: 1, milliseconds: ONE_DAY_MS, label: '1 Zi' },
+        { days: 2, milliseconds: 2 * ONE_DAY_MS, label: '2 Zile' },
+        { days: 3, milliseconds: 3 * ONE_DAY_MS, label: '3 Zile' },
+        { days: 5, milliseconds: 5 * ONE_DAY_MS, label: '5 Zile' },
+        { days: 7, milliseconds: 7 * ONE_DAY_MS, label: '7 Zile' }
+    ];
+    
+    var results = lags.map(function(lag) {
+        var pairs = [];
+        
+        for (var i = 0; i < historicalData.length - 1; i++) {
+            var current = historicalData[i];
+            var later = historicalData.find(d => 
+                Math.abs(d.timestamp - (current.timestamp + lag.milliseconds)) < TOLERANCE_MS
+            );
+            
+            if (later) {
+                var priceChange = ((later.price - current.price) / current.price) * 100;
+                pairs.push({ flow: current.etf.netFlow, change: priceChange });
+            }
+        }
+        
+        var correlation = calculatePearsonCorrelation(pairs);
+        
+        var positiveFlows = pairs.filter(p => p.flow > 100);
+        var positiveSuccess = positiveFlows.filter(p => p.change > 0).length;
+        var positiveRate = positiveFlows.length > 0 ? ((positiveSuccess / positiveFlows.length) * 100).toFixed(1) : 0;
+        
+        var negativeFlows = pairs.filter(p => p.flow < -100);
+        var negativeSuccess = negativeFlows.filter(p => p.change < 0).length;
+        var negativeRate = negativeFlows.length > 0 ? ((negativeSuccess / negativeFlows.length) * 100).toFixed(1) : 0;
+        
+        return {
+            lag: lag.days,
+            lagLabel: lag.label,
+            correlation: correlation.toFixed(2),
+            strength: getCorrelationStrength(correlation),
+            positiveFlowSuccess: positiveRate + '%',
+            negativeFlowSuccess: negativeRate + '%',
+            samples: pairs.length
+        };
+    });
+    
+    var bestLag = results.reduce((best, current) => 
+        Math.abs(parseFloat(current.correlation)) > Math.abs(parseFloat(best.correlation)) ? current : best
+    );
+    
+    return {
+        success: true,
+        allLags: results,
+        bestLag: bestLag,
+        recommendation: generateLagRecommendations(bestLag)
+    };
+}
+
+function generateLagRecommendations(bestLag) {
+    var recommendations = [];
+    
+    recommendations.push('🎯 Cel mai bun lag: ' + bestLag.lagLabel + ' cu corelație ' + bestLag.correlation);
+    
+    if (bestLag.lag <= 2) {
+        recommendations.push('⚡ Răspuns rapid al pieței (1-2 zile) - fluxurile ETF au impact aproape imediat');
+    } else if (bestLag.lag <= 5) {
+        recommendations.push('📊 Răspuns mediu al pieței (3-5 zile) - efectul se manifestă treptat');
+    } else {
+        recommendations.push('📈 Răspuns întârziat al pieței (7+ zile) - impactul se vede pe termen mai lung');
+    }
+    
+    if (parseFloat(bestLag.positiveFlowSuccess.replace('%', '')) > 70) {
+        recommendations.push('✅ Rata de succes ridicată pentru intrări pozitive (' + bestLag.positiveFlowSuccess + ')');
+    }
+    
+    if (parseFloat(bestLag.negativeFlowSuccess.replace('%', '')) > 70) {
+        recommendations.push('⚠️ Rata de succes ridicată pentru ieșiri negative (' + bestLag.negativeFlowSuccess + ')');
+    }
+    
+    return recommendations;
+}
+
+function displayLagResults(result) {
+    document.getElementById('lagCard').style.display = 'block';
+    
+    var bestLagAlert = document.getElementById('bestLagAlert');
+    bestLagAlert.style.display = 'block';
+    
+    document.getElementById('bestLagTitle').textContent = '🎯 CEA MAI BUNĂ FEREASTRĂ: ' + result.bestLag.lagLabel;
+    
+    var detailsHtml = '';
+    detailsHtml += '<strong>Corelație:</strong> ' + result.bestLag.correlation + ' (' + result.bestLag.strength + ')<br>';
+    detailsHtml += '<strong>Rata de Succes Flux Pozitiv:</strong> ' + result.bestLag.positiveFlowSuccess + '<br>';
+    detailsHtml += '<strong>Rata de Succes Flux Negativ:</strong> ' + result.bestLag.negativeFlowSuccess + '<br>';
+    detailsHtml += '<strong>Mostre Analizate:</strong> ' + result.bestLag.samples;
+    document.getElementById('bestLagDetails').innerHTML = detailsHtml;
+    
+    var tbody = document.getElementById('lagTableBody');
+    tbody.innerHTML = '';
+    
+    result.allLags.forEach(function(lag) {
+        var row = tbody.insertRow();
+        
+        var isBest = lag.lag === result.bestLag.lag;
+        if (isBest) {
+            row.style.background = 'rgba(34, 197, 94, 0.1)';
+            row.style.border = '2px solid #22c55e';
+        }
+        
+        row.innerHTML = `
+            <td><strong>${lag.lagLabel}</strong> ${isBest ? '<span class="badge badge-success">CEL MAI BUN</span>' : ''}</td>
+            <td>${lag.correlation}</td>
+            <td><span class="badge badge-info">${lag.strength}</span></td>
+            <td style="color:#22c55e">${lag.positiveFlowSuccess}</td>
+            <td style="color:#ef4444">${lag.negativeFlowSuccess}</td>
+            <td>${lag.samples}</td>
+        `;
+    });
+    
+    var recHtml = '<div class="alert alert-success">';
+    recHtml += '<strong>💡 Recomandări:</strong><br>';
+    result.recommendation.forEach(function(rec) {
+        recHtml += rec + '<br>';
+    });
+    recHtml += '</div>';
+    document.getElementById('lagRecommendations').innerHTML = recHtml;
+    
+    document.getElementById('lagCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function runPatternMatching() {
+    if (historicalData.length < 10) {
+        alert('⚠️ Nu sunt suficiente date pentru pattern matching (minim 10 zile)');
+        return;
+    }
+    
+    log('🔍 Rulare pattern matching...', 'info');
+    
+    var testETFFlow = parseFloat(document.getElementById('testETFFlow').value);
+    var testIBITFlow = parseFloat(document.getElementById('testIBITFlow').value);
+    
+    var result = findSimilarPatterns(testETFFlow, testIBITFlow);
+    displayPatternResults(result, testETFFlow, testIBITFlow);
+    
+    log('✅ Pattern matching complet - găsite ' + result.matches.length + ' pattern-uri', 'success');
+}
+
+function findSimilarPatterns(targetFlow, targetIBIT) {
+    var tolerance = 0.2;
+    
+    var matches = [];
+    
+    for (var i = 0; i < historicalData.length - 7; i++) {
+        var current = historicalData[i];
+        
+        var flowDiff = Math.abs(current.etf.netFlow - targetFlow) / Math.max(Math.abs(targetFlow), 1);
+        var ibitDiff = Math.abs(current.etf.ibit - targetIBIT) / Math.max(Math.abs(targetIBIT), 1);
+        
+        if (flowDiff <= tolerance && ibitDiff <= tolerance) {
+            var match = {
+                timestamp: current.timestamp,
+                etfFlow: current.etf.netFlow,
+                ibitFlow: current.etf.ibit,
+                price: current.price,
+                similarity: flowDiff < 0.1 && ibitDiff < 0.1 ? 'HIGH' : 'MEDIUM'
+            };
+            
+            // Găsește după ZILE, nu ore!
+            var oneDayLater = historicalData.find(d => Math.abs(d.timestamp - (current.timestamp + ONE_DAY_MS)) < TOLERANCE_MS);
+            var threeDaysLater = historicalData.find(d => Math.abs(d.timestamp - (current.timestamp + 3 * ONE_DAY_MS)) < TOLERANCE_MS);
+            var sevenDaysLater = historicalData.find(d => Math.abs(d.timestamp - (current.timestamp + 7 * ONE_DAY_MS)) < TOLERANCE_MS);
+            
+            if (oneDayLater) {
+                match.change1d = (((oneDayLater.price - current.price) / current.price) * 100).toFixed(2);
+            }
+            if (threeDaysLater) {
+                match.change3d = (((threeDaysLater.price - current.price) / current.price) * 100).toFixed(2);
+            }
+            if (sevenDaysLater) {
+                match.change7d = (((sevenDaysLater.price - current.price) / current.price) * 100).toFixed(2);
+            }
+            
+            if (match.change1d && match.change3d && match.change7d) {
+                matches.push(match);
+            }
+        }
+    }
+    
+    var avgOutcomes = {
+        avg1d: '0%',
+        avg3d: '0%',
+        avg7d: '0%'
+    };
+    
+    if (matches.length > 0) {
+        var sum1d = matches.reduce((sum, m) => sum + parseFloat(m.change1d), 0);
+        var sum3d = matches.reduce((sum, m) => sum + parseFloat(m.change3d), 0);
+        var sum7d = matches.reduce((sum, m) => sum + parseFloat(m.change7d), 0);
+        
+        avgOutcomes.avg1d = (sum1d / matches.length).toFixed(2) + '%';
+        avgOutcomes.avg3d = (sum3d / matches.length).toFixed(2) + '%';
+        avgOutcomes.avg7d = (sum7d / matches.length).toFixed(2) + '%';
+    }
+    
+    var prediction = 'Insufficient data';
+    if (matches.length >= 3) {
+        var avg3dNum = parseFloat(avgOutcomes.avg3d);
+        if (avg3dNum > 1) {
+            prediction = 'Datele istorice sugerează creștere de +' + avgOutcomes.avg3d + ' în 3 zile';
+        } else if (avg3dNum < -1) {
+            prediction = 'Datele istorice sugerează scădere de ' + avgOutcomes.avg3d + ' în 3 zile';
+        } else {
+            prediction = 'Datele istorice sugerează mișcare neutră/laterală';
+        }
+    }
+    
+    return {
+        success: true,
+        matchCount: matches.length,
+        matches: matches.slice(0, 10),
+        averageOutcomes: avgOutcomes,
+        prediction: prediction
+    };
+}
+
+function displayPatternResults(result, testFlow, testIBIT) {
+    document.getElementById('patternCard').style.display = 'block';
+    
+    var predDiv = document.getElementById('patternPrediction');
+    predDiv.style.display = 'block';
+    
+    var predClass = result.prediction.includes('creștere') ? 'alert-success' :
+                    result.prediction.includes('scădere') ? 'alert-warning' : 'alert-info';
+    
+    var predHtml = '<div class="alert ' + predClass + '">';
+    predHtml += '<strong>🔮 PREDICȚIE (ZILE):</strong><br>';
+    predHtml += result.prediction + '<br><br>';
+    predHtml += '<strong>Scenariu Test:</strong> Flux Net ETF = $' + testFlow + 'M, IBIT = $' + testIBIT + 'M<br>';
+    predHtml += '<strong>Potriviri Găsite:</strong> ' + result.matchCount + ' evenimente similare<br><br>';
+    predHtml += '<strong>Rezultate Istorice Medii:</strong><br>';
+    predHtml += '• 1 zi: ' + result.averageOutcomes.avg1d + '<br>';
+    predHtml += '• 3 zile: ' + result.averageOutcomes.avg3d + '<br>';
+    predHtml += '• 7 zile: ' + result.averageOutcomes.avg7d;
+    predHtml += '</div>';
+    
+    predDiv.innerHTML = predHtml;
+    
+    var matchesDiv = document.getElementById('patternMatches');
+    
+    if (result.matches.length > 0) {
+        var matchHtml = '';
+        
+        result.matches.forEach(function(match, idx) {
+            var color = match.similarity === 'HIGH' ? '#22c55e' : '#3b82f6';
+            
+            matchHtml += '<div style="background:rgba(0,0,0,0.3);padding:15px;margin-bottom:10px;border-left:4px solid ' + color + ';border-radius:8px">';
+            matchHtml += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">';
+            matchHtml += '<strong>' + (idx + 1) + '. ' + new Date(match.timestamp).toLocaleDateString('ro-RO', {weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'}) + '</strong>';
+            
+            var similarityRO = match.similarity === 'HIGH' ? 'MARE' : 'MEDIE';
+            matchHtml += '<span class="badge ' + (match.similarity === 'HIGH' ? 'badge-success' : 'badge-info') + '">' + similarityRO + '</span>';
+            matchHtml += '</div>';
+            matchHtml += '<div style="font-size:13px;color:#9ca3af;line-height:1.8">';
+            matchHtml += '<strong>Flux ETF:</strong> $' + match.etfFlow.toFixed(0) + 'M | ';
+            matchHtml += '<strong>IBIT:</strong> $' + match.ibitFlow.toFixed(0) + 'M<br>';
+            matchHtml += '<strong>Preț:</strong> $' + match.price.toFixed(0) + '<br>';
+            matchHtml += '<strong>Rezultate:</strong> ';
+            matchHtml += '1zi = <span style="color:' + (parseFloat(match.change1d) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change1d + '%</span> | ';
+            matchHtml += '3zi = <span style="color:' + (parseFloat(match.change3d) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change3d + '%</span> | ';
+            matchHtml += '7zi = <span style="color:' + (parseFloat(match.change7d) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change7d + '%</span>';
+            matchHtml += '</div>';
+            matchHtml += '</div>';
+        });
+        
+        matchesDiv.innerHTML = matchHtml;
+    } else {
+        matchesDiv.innerHTML = '<div class="alert alert-warning">Nu s-au găsit pattern-uri similare. Încearcă valori diferite sau adaugă mai multe date.</div>';
+    }
+    
+    document.getElementById('patternCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================================================
+// ==================== UTILITY FUNCTIONS =====================================
+// ============================================================================
+
+function exportHistoricalData() {
+    if (historicalData.length === 0) {
+        alert('⚠️ Nu există date de exportat!');
+        return;
+    }
+    
+    var dataStr = JSON.stringify(historicalData, null, 2);
+    var dataBlob = new Blob([dataStr], { type: 'application/json' });
+    var url = URL.createObjectURL(dataBlob);
+    
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'etf_historical_data_daily_' + new Date().toISOString().split('T')[0] + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    log('💾 Export JSON complet - ' + historicalData.length + ' zile de date', 'success');
+}
+
+function clearAllData() {
+    if (!confirm('⚠️ Aceasta va șterge toate datele colectate. Ești sigur?')) {
+        return;
+    }
+    
+    historicalData = [];
+    localStorage.removeItem('etf_historical_data_v3_daily');
+    
+    autoFetchStats.successCount = 0;
+    autoFetchStats.failureCount = 0;
+    updateAutoFetchStats();
+    
+    document.getElementById('correlationCard').style.display = 'none';
+    document.getElementById('lagCard').style.display = 'none';
+    document.getElementById('patternCard').style.display = 'none';
+    document.getElementById('latestFetchCard').style.display = 'none';
+    
+    updateStatsDisplay();
+    updateTimeline();
+    
+    log('🗑️ Toate datele au fost șterse', 'warning');
+}
+
+function log(message, type) {
+    var container = document.getElementById('logContainer');
+    var timestamp = new Date().toLocaleTimeString('ro-RO');
+    var entry = document.createElement('div');
+    
+    var className = 'log-entry';
+    if (type === 'error') className += ' log-error';
+    else if (type === 'warning') className += ' log-warning';
+    else if (type === 'success') className += ' log-success';
+    
+    entry.className = className;
+    entry.textContent = '[' + timestamp + '] ' + message;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+}
+
+// ============================================================================
+// ==================== EVENT LISTENERS =======================================
+// ============================================================================
+
+document.getElementById('startAutoFetchBtn').addEventListener('click', startAutoFetch);
+document.getElementById('stopAutoFetchBtn').addEventListener('click', stopAutoFetch);
+document.getElementById('fetchNowBtn').addEventListener('click', function() {
+    log('⚡ Fetch manual declanșat...', 'info');
+    fetchRealETFData();
+});
+
+// ============================================================================
+// ==================== INITIALIZATION ========================================
+// ============================================================================
+
+window.addEventListener('load', function() {
+    log('🚀 Sistem inițializat - Analiză Istorică ETF v3.0 DAILY', 'success');
+    log('🗓️ CORECTARE MAJORĂ: Lag-uri în ZILE (1d, 2d, 3d, 5d, 7d) nu ORE!', 'success');
+    log('📡 Sistem multi-metodă: AllOrigins → CorsProxy → Direct', 'info');
+    log('💾 Încărcare date salvate...', 'info');
+    
+    loadHistoricalData();
+    updateAutoFetchStats();
+    
+    log('✅ Gata de utilizare! Pornește colectarea automată (recomandăm interval: 1440 min = 24h)', 'success');
+});
+
+console.log('✅ ETF Historical Analysis v3.0 DAILY ADAPTED loaded!');
+</script>
+
+</body>
+</html>

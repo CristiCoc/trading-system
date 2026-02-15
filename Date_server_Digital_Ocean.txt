@@ -1,0 +1,9 @@
+curl -X POST -H 'Content-Type: application/json' \
+    -H 'Authorization: Bearer '$TOKEN'' \
+    -d '{"name":"ubuntu-s-1vcpu-1gb-fra1-01",
+        "size":"s-1vcpu-1gb",
+        "region":"fra1",
+        "image":"ubuntu-22-04-x64",
+        "backups":true,
+        "monitoring":true}' \
+    "https://api.digitalocean.com/v2/droplets"

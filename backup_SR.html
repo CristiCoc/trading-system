@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SR Strategy - Refactored & Unified Logic</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #fff; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .card { background: #1e293b; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #334155; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        h1 { font-size: 28px; font-weight: bold; background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; font-size: 14px; }
+        .stat-label { color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+        .stat-value { font-size: 22px; font-weight: bold; }
+        button { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        button:hover { background: #2563eb; transform: translateY(-1px); }
+        button.green { background: #10b981; }
+        button.green:hover { background: #059669; }
+        button.gray { background: #475569; }
+        button.gray:hover { background: #334155; }
+        button.orange { background: #f59e0b; }
+        button.orange:hover { background: #d97706; }
+        select { background: #334155; color: white; border: 1px solid #475569; padding: 10px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-group { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+        canvas { max-height: 500px; }
+        .green { color: #10b981; }
+        .red { color: #ef4444; }
+        .blue { color: #3b82f6; }
+        .purple { color: #8b5cf6; }
+        .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 20px; padding: 16px; background: #0f172a; border-radius: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        .legend-box { width: 20px; height: 20px; border-radius: 3px; flex-shrink: 0; }
+        .toggle-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .toggle-btn { padding: 8px 16px; font-size: 13px; background: #334155; }
+        .toggle-btn.active { background: #3b82f6; }
+        h2 { font-size: 18px; margin-bottom: 16px; color: #e2e8f0; }
+        input[type="range"] { width: 100%; }
+        input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .info-badge { background: #334155; padding: 8px 16px; border-radius: 6px; font-size: 12px; color: #94a3b8; }
+        .checkbox-wrapper { display: flex; align-items: center; gap: 8px; padding: 10px; background: #0f172a; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>Support/Resistance Strategy - ETHUSDT 4H</h1>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <button class="green" onclick="loadRealData()">Load Real Data</button>
+                    <button class="orange" onclick="exportToExcel()">Export CSV</button>
+                    <span id="dataSource" style="background: #334155; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;">Mock Data</span>
+                </div>
+            </div>
+            <div class="stats">
+                <div>
+                    <div class="stat-label">Final Capital</div>
+                    <div id="finalCapital" class="stat-value green">$0</div>
+                </div>
+                <div>
+                    <div class="stat-label">ROI</div>
+                    <div id="roi" class="stat-value">0%</div>
+                </div>
+                <div>
+                    <div class="stat-label">Win Rate</div>
+                    <div id="winRate" class="stat-value blue">0%</div>
+                </div>
+                <div>
+                    <div class="stat-label">Max Drawdown</div>
+                    <div id="maxDD" class="stat-value red">0%</div>
+                </div>
+                <div>
+                    <div class="stat-label">Total Trades</div>
+                    <div id="totalTrades" class="stat-value purple">0</div>
+                </div>
+                <div>
+                    <div class="stat-label">Leverage</div>
+                    <select id="leverage" onchange="runFullBacktest()">
+                        <option value="1">1x</option>
+                        <option value="2">2x</option>
+                        <option value="3">3x</option>
+                        <option value="5">5x</option>
+                        <option value="10">10x</option>
+                        <option value="15">15x</option>
+                        <option value="20">20x</option>
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="useSeededRng" onchange="runFullBacktest()">
+                    <label for="useSeededRng" style="cursor: pointer; font-size: 13px;">Use Seeded RNG (seed=42) for Reproducible Results</label>
+                </div>
+                <span class="info-badge">
+                    Mode: <strong id="rngMode">Realistic Random</strong>
+                </span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Price Chart with Strategy Visualization</h2>
+            <div class="toggle-group">
+                <button class="toggle-btn active" onclick="toggleLayer('sr')" id="btnSR">S/R Zones</button>
+                <button class="toggle-btn active" onclick="toggleLayer('ema')" id="btnEMA">EMA</button>
+                <button class="toggle-btn active" onclick="toggleLayer('entries')" id="btnEntries">Entries</button>
+                <button class="toggle-btn active" onclick="toggleLayer('tp')" id="btnTP">Take Profits</button>
+                <button class="toggle-btn active" onclick="toggleLayer('sl')" id="btnSL">Stop Loss</button>
+                <button class="toggle-btn active" onclick="toggleLayer('trail')" id="btnTrail">Trailing Stop</button>
+                <button class="toggle-btn active" onclick="toggleLayer('regimes')" id="btnRegimes">Market Regimes</button>
+            </div>
+            <canvas id="priceChart"></canvas>
+            <div class="btn-group">
+                <button onclick="navigate(-100)">Previous 100</button>
+                <button onclick="navigate(100)">Next 100</button>
+                <button class="gray" onclick="goToEnd()">Last 500</button>
+                <button class="gray" onclick="zoomOut()">Zoom Out</button>
+                <button class="gray" onclick="zoomIn()">Zoom In</button>
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #3b82f6;"></div>
+                    <span>Close Price</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #8b5cf6;"></div>
+                    <span>EMA(110)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: linear-gradient(180deg, rgba(16,185,129,0.25) 0%, rgba(16,185,129,0.1) 50%, rgba(16,185,129,0.25) 100%); border: 2px dashed #10b981;"></div>
+                    <span>S/R Zones</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #10b981; clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></div>
+                    <span>LONG Entry</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #ef4444; clip-path: polygon(50% 100%, 0% 0%, 100% 0%);"></div>
+                    <span>SHORT Entry</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #22c55e; border-radius: 50%;"></div>
+                    <span>TP1 (20%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #16a34a; border-radius: 50%;"></div>
+                    <span>TP2 (20%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #15803d; border-radius: 50%;"></div>
+                    <span>TP3 (20%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #166534; border-radius: 50%;"></div>
+                    <span>TP4 (40%)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #dc2626; transform: rotate(45deg);"></div>
+                    <span>Stop Loss</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: #06b6d4; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);"></div>
+                    <span>Trailing Stop</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: linear-gradient(135deg, #8b5cf6, #ec4899);"></div>
+                    <span>Trending Market</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: linear-gradient(135deg, #f59e0b, #ef4444);"></div>
+                    <span>Ranging Market</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: linear-gradient(135deg, #10b981, #06b6d4);"></div>
+                    <span>High Volatility</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box" style="background: linear-gradient(135deg, #64748b, #475569);"></div>
+                    <span>Low Volatility</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Equity Curve</h2>
+            <canvas id="equityChart"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>Market Regime Performance</h2>
+            <div id="regimeStats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Parameter Optimizer</h2>
+            <div style="background: #0f172a; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <div style="background: #1e293b; padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #10b981;">
+                    <div style="font-size: 13px; color: #94a3b8;">
+                        <strong style="color: #10b981;">Unified Logic:</strong> Optimizer uses the EXACT same signal generation code as backtest. Seeded RNG (seed=42) ensures 100% reproducible results.
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 20px;">
+                    <div>
+                        <h3 style="font-size: 14px; margin-bottom: 12px; color: #3b82f6;">Optimization Method</h3>
+                        <select id="optimizeMethod" style="width: 100%; background: #334155; color: white; border: 1px solid #475569; padding: 10px; border-radius: 8px;">
+                            <option value="grid">Grid Search (Exhaustive)</option>
+                            <option value="random">Random Search (Fast)</option>
+                            <option value="genetic" selected>Genetic Algorithm (Smart)</option>
+                            <option value="bayesian">Bayesian Optimization (Efficient)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 14px; margin-bottom: 12px; color: #10b981;">Objective Function</h3>
+                        <select id="objectiveFunc" style="width: 100%; background: #334155; color: white; border: 1px solid #475569; padding: 10px; border-radius: 8px;">
+                            <option value="roi" selected>ROI (Return on Investment)</option>
+                            <option value="sharpe">Sharpe Ratio</option>
+                            <option value="calmar">Calmar Ratio (ROI/MaxDD)</option>
+                            <option value="profit_factor">Profit Factor</option>
+                            <option value="custom">Custom (ROI × WR - MaxDD)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;">
+                    <div>
+                        <label style="font-size: 12px; color: #94a3b8;">Iterations / Population: <span id="valIterations">100</span></label>
+                        <input type="range" min="20" max="500" value="100" id="iterations" oninput="document.getElementById('valIterations').textContent = this.value" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #94a3b8;">Generations (GA): <span id="valGenerations">15</span></label>
+                        <input type="range" min="5" max="30" value="15" id="generations" oninput="document.getElementById('valGenerations').textContent = this.value" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; color: #94a3b8;">Mutation Rate: <span id="valMutation">0.2</span></label>
+                        <input type="range" min="0.1" max="0.5" step="0.05" value="0.2" id="mutation" oninput="document.getElementById('valMutation').textContent = this.value" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                    <button class="green" onclick="startOptimization()" id="btnOptimize" style="flex: 1;">
+                        Start Optimization
+                    </button>
+                    <button class="gray" onclick="stopOptimization()" id="btnStopOpt" style="display: none;">
+                        Stop
+                    </button>
+                    <button class="orange" onclick="applyBestParams()">
+                        Apply Best Params
+                    </button>
+                    <button onclick="exportOptResults()">
+                        Export Results
+                    </button>
+                </div>
+
+                <div id="optimizationProgress" style="display: none; background: #1e293b; padding: 16px; border-radius: 8px; border: 1px solid #334155;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-size: 13px; color: #94a3b8;">Progress:</span>
+                        <span id="progressText" style="font-size: 13px; font-weight: bold; color: #3b82f6;">0%</span>
+                    </div>
+                    <div style="background: #0f172a; height: 8px; border-radius: 4px; overflow: hidden;">
+                        <div id="progressBar" style="background: linear-gradient(90deg, #3b82f6, #8b5cf6); height: 100%; width: 0%; transition: width 0.3s;"></div>
+                    </div>
+                    <div id="progressLog" style="margin-top: 12px; font-size: 12px; color: #cbd5e1; max-height: 100px; overflow-y: auto;"></div>
+                </div>
+
+                <div id="optimizationResults" style="display: none; margin-top: 20px;">
+                    <h3 style="font-size: 16px; margin-bottom: 12px; color: #10b981;">Best Result Found</h3>
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px;">
+                        <div style="background: #1e293b; padding: 12px; border-radius: 8px; border: 2px solid #10b981;">
+                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">SCORE</div>
+                            <div id="bestScore" style="font-size: 20px; font-weight: bold; color: #10b981;">-</div>
+                        </div>
+                        <div style="background: #1e293b; padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">ROI</div>
+                            <div id="bestROI" style="font-size: 20px; font-weight: bold; color: #3b82f6;">-</div>
+                        </div>
+                        <div style="background: #1e293b; padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">WIN RATE</div>
+                            <div id="bestWR" style="font-size: 20px; font-weight: bold; color: #8b5cf6;">-</div>
+                        </div>
+                        <div style="background: #1e293b; padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">MAX DD</div>
+                            <div id="bestDD" style="font-size: 20px; font-weight: bold; color: #ef4444;">-</div>
+                        </div>
+                        <div style="background: #1e293b; padding: 12px; border-radius: 8px;">
+                            <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">TRADES</div>
+                            <div id="bestTrades" style="font-size: 20px; font-weight: bold; color: #f59e0b;">-</div>
+                        </div>
+                    </div>
+                    <div id="bestParams" style="background: #1e293b; padding: 16px; border-radius: 8px; font-size: 13px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Strategy Parameters</h2>
+            <div style="margin-bottom: 20px;">
+                <button class="toggle-btn" onclick="toggleParams()" id="btnToggleParams">Show Advanced Parameters</button>
+            </div>
+            
+            <div id="paramsPanel" style="display: none;">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                    <div style="background: #0f172a; padding: 16px; border-radius: 8px;">
+                        <h3 style="font-size: 14px; margin-bottom: 12px; color: #10b981;">Support/Resistance</h3>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Pivot Period: <span id="valPivotPeriod">20</span></label>
+                            <input type="range" min="3" max="100" value="20" id="pivotPeriod" oninput="updateParam('pivotPeriod')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Channel Width %: <span id="valChannelWidth">4</span></label>
+                            <input type="range" min="0.5" max="30" step="0.5" value="4" id="channelWidth" oninput="updateParam('channelWidth')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Min Strength: <span id="valMinStrength">1</span></label>
+                            <input type="range" min="0.5" max="20" step="0.5" value="1" id="minStrength" oninput="updateParam('minStrength')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Max SR Zones: <span id="valMaxSrZones">10</span></label>
+                            <input type="range" min="2" max="50" value="10" id="maxSrZones" oninput="updateParam('maxSrZones')" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; color: #94a3b8;">Lookback: <span id="valLookback">290</span></label>
+                            <input type="range" min="50" max="750" step="10" value="290" id="lookback" oninput="updateParam('lookback')" style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <div style="background: #0f172a; padding: 16px; border-radius: 8px;">
+                        <h3 style="font-size: 14px; margin-bottom: 12px; color: #ef4444;">Risk Management</h3>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Stop Loss %: <span id="valStopLoss">2.8</span></label>
+                            <input type="range" min="0.5" max="8" step="0.1" value="2.8" id="stopLoss" oninput="updateParam('stopLoss')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">TP1 %: <span id="valTp1Level">3.4</span></label>
+                            <input type="range" min="0.5" max="10" step="0.1" value="3.4" id="tp1Level" oninput="updateParam('tp1Level')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">TP2 %: <span id="valTp2Level">4.4</span></label>
+                            <input type="range" min="1" max="12" step="0.2" value="4.4" id="tp2Level" oninput="updateParam('tp2Level')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">TP3 %: <span id="valTp3Level">5.6</span></label>
+                            <input type="range" min="1.5" max="16" step="0.2" value="5.6" id="tp3Level" oninput="updateParam('tp3Level')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">TP4 %: <span id="valTp4Level">13.0</span></label>
+                            <input type="range" min="3" max="30" step="0.5" value="13.0" id="tp4Level" oninput="updateParam('tp4Level')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Position Size %: <span id="valPositionSize">95</span></label>
+                            <input type="range" min="25" max="100" value="95" id="positionSize" oninput="updateParam('positionSize')" style="width: 100%;">
+                        </div>
+                    </div>
+
+                    <div style="background: #0f172a; padding: 16px; border-radius: 8px;">
+                        <h3 style="font-size: 14px; margin-bottom: 12px; color: #06b6d4;">Trailing & Filters</h3>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Trail Start %: <span id="valTrailStart">3.5</span></label>
+                            <input type="range" min="0.5" max="10" step="0.1" value="3.5" id="trailStart" oninput="updateParam('trailStart')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">Trail Offset %: <span id="valTrailOffset">3.0</span></label>
+                            <input type="range" min="0.5" max="10" step="0.1" value="3.0" id="trailOffset" oninput="updateParam('trailOffset')" style="width: 100%;">
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label style="font-size: 12px; color: #94a3b8;">EMA Period: <span id="valEmaPeriod">110</span></label>
+                            <input type="range" min="25" max="300" step="5" value="110" id="emaPeriod" oninput="updateParam('emaPeriod')" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; color: #94a3b8;">Volume Multiplier: <span id="valVolumeMult">1.4</span></label>
+                            <input type="range" min="0.5" max="5" step="0.1" value="1.4" id="volumeMult" oninput="updateParam('volumeMult')" style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; gap: 12px;">
+                    <button class="green" onclick="runFullBacktest()">Apply & Run Backtest</button>
+                    <button class="gray" onclick="resetParams()">Reset to Defaults</button>
+                </div>
+            </div>
+
+            <div id="currentParams" style="margin-top: 16px;">
+                <h3 style="font-size: 14px; margin-bottom: 12px; color: #e2e8f0;">Current Settings</h3>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; font-size: 14px;">
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>SL:</strong> <span id="currentSL">4.1%</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>TP1:</strong> <span id="currentTP1">5.0%</span> (20%)</div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>TP2:</strong> <span id="currentTP2">12.0%</span> (20%)</div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>TP3:</strong> <span id="currentTP3">15.0%</span> (20%)</div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>TP4:</strong> <span id="currentTP4">20.0%</span> (40%)</div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>Trail Start:</strong> <span id="currentTrailStart">5.5%</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>Trail Offset:</strong> <span id="currentTrailOffset">1.8%</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>Position:</strong> <span id="currentPosition">95%</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>EMA Period:</strong> <span id="currentEMA">110</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>Volume Mult:</strong> <span id="currentVolume">1.4x</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>Pivot Period:</strong> <span id="currentPivot">20</span></div>
+                    <div style="padding: 12px; background: #0f172a; border-radius: 6px;"><strong>SR Lookback:</strong> <span id="currentLookback">410</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== SEEDED RANDOM NUMBER GENERATOR ====================
+        class SeededRandom {
+            constructor(seed = 42) {
+                this.originalSeed = seed;
+                this.seed = seed;
+            }
+            
+            next() {
+                this.seed = (this.seed * 9301 + 49297) % 233280;
+                return this.seed / 233280;
+            }
+            
+            reset(seed = null) {
+                this.seed = seed !== null ? seed : this.originalSeed;
+                this.originalSeed = this.seed;
+            }
+            
+            getSeed() {
+                return this.originalSeed;
+            }
+        }
+
+        // ==================== GLOBAL VARIABLES ====================
+        let data = [];
+        let viewRange = {start: 0, end: 500};
+        let priceChart = null;
+        let equityChart = null;
+        let allTrades = [];
+        let allExits = [];
+        let allEntries = [];
+        let srZonesHistory = [];
+        let emaData = [];
+        let regimeData = [];
+        let optimizer = null;
+        let isOptimizing = false;
+        let rng = new SeededRandom(42);
+        let currentRngMode = 'realistic';
+        
+        const layers = {sr: true, ema: true, entries: true, tp: true, sl: true, trail: true, regimes: true};
+
+        const PARAMS = {
+            leverage: 2, positionSize: 95, pivotPeriod: 20, channelWidth: 4,
+            minStrength: 1, maxSrZones: 12, lookback: 410, stopLoss: 5.0,
+            tp1Level: 6, tp1Percent: 20, tp2Level: 8, tp2Percent: 20,
+            tp3Level: 6.5, tp3Percent: 20, tp4Level: 19, tp4Percent: 40,
+            trailStart: 6, trailOffset: 1.8, emaPeriod: 80, volumeMult: 1.4
+        };
+
+        // ==================== UI FUNCTIONS ====================
+        function updateRngModeDisplay(mode, seed = null) {
+            currentRngMode = mode;
+            const modeText = mode === 'seeded' 
+                ? 'Reproducible (seed=42)' 
+                : 'Realistic Random';
+            document.getElementById('rngMode').textContent = modeText;
+        }
+
+        function toggleParams() {
+            const panel = document.getElementById('paramsPanel');
+            const btn = document.getElementById('btnToggleParams');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                btn.textContent = 'Hide Advanced Parameters';
+                btn.classList.add('active');
+            } else {
+                panel.style.display = 'none';
+                btn.textContent = 'Show Advanced Parameters';
+                btn.classList.remove('active');
+            }
+        }
+
+        function updateParam(param) {
+            const value = parseFloat(document.getElementById(param).value);
+            PARAMS[param] = value;
+            document.getElementById('val' + param.charAt(0).toUpperCase() + param.slice(1)).textContent = value;
+            updateCurrentDisplay();
+        }
+
+        function updateCurrentDisplay() {
+            document.getElementById('currentSL').textContent = PARAMS.stopLoss + '%';
+            document.getElementById('currentTP1').textContent = PARAMS.tp1Level + '%';
+            document.getElementById('currentTP2').textContent = PARAMS.tp2Level + '%';
+            document.getElementById('currentTP3').textContent = PARAMS.tp3Level + '%';
+            document.getElementById('currentTP4').textContent = PARAMS.tp4Level + '%';
+            document.getElementById('currentTrailStart').textContent = PARAMS.trailStart + '%';
+            document.getElementById('currentTrailOffset').textContent = PARAMS.trailOffset + '%';
+            document.getElementById('currentPosition').textContent = PARAMS.positionSize + '%';
+            document.getElementById('currentEMA').textContent = PARAMS.emaPeriod;
+            document.getElementById('currentVolume').textContent = PARAMS.volumeMult + 'x';
+            document.getElementById('currentPivot').textContent = PARAMS.pivotPeriod;
+            document.getElementById('currentLookback').textContent = PARAMS.lookback;
+        }
+
+        function resetParams() {
+            const defaults = {
+                leverage: 2, positionSize: 95, pivotPeriod: 20, channelWidth: 4,
+                minStrength: 1, maxSrZones: 12, lookback: 410, stopLoss: 4.1,
+                tp1Level: 3.4, tp1Percent: 20, tp2Level: 4.4, tp2Percent: 20,
+                tp3Level: 5.6, tp3Percent: 20, tp4Level: 13.0, tp4Percent: 40,
+                trailStart: 3.5, trailOffset: 3.0, emaPeriod: 110, volumeMult: 1.4
+            };
+            
+            for (const [key, value] of Object.entries(defaults)) {
+                PARAMS[key] = value;
+                const input = document.getElementById(key);
+                if (input) {
+                    input.value = value;
+                    const valSpan = document.getElementById('val' + key.charAt(0).toUpperCase() + key.slice(1));
+                    if (valSpan) valSpan.textContent = value;
+                }
+            }
+            
+            document.getElementById('leverage').value = 1;
+            updateCurrentDisplay();
+            runFullBacktest();
+        }
+
+        function toggleLayer(layer) {
+            layers[layer] = !layers[layer];
+            const btn = document.getElementById('btn' + layer.toUpperCase());
+            btn.classList.toggle('active');
+            runFullBacktest();
+        }
+
+        // ==================== TECHNICAL INDICATORS ====================
+        function calculateEMA(data, period) {
+            const k = 2 / (period + 1);
+            let ema = data[0].close;
+            return data.map(bar => (ema = bar.close * k + ema * (1 - k)));
+        }
+
+        function calculateATR(data, period = 14) {
+            const atr = [];
+            let prevClose = data[0].close;
+            
+            for (let i = 0; i < data.length; i++) {
+                const tr = Math.max(
+                    data[i].high - data[i].low,
+                    Math.abs(data[i].high - prevClose),
+                    Math.abs(data[i].low - prevClose)
+                );
+                
+                if (i === 0) {
+                    atr.push(tr);
+                } else {
+                    atr.push((atr[i - 1] * (period - 1) + tr) / period);
+                }
+                
+                prevClose = data[i].close;
+            }
+            
+            return atr;
+        }
+
+        function calculateADX(data, period = 14) {
+            const adx = [];
+            let prevHigh = data[0].high;
+            let prevLow = data[0].low;
+            const plusDM = [], minusDM = [], tr = [];
+            
+            for (let i = 0; i < data.length; i++) {
+                if (i === 0) {
+                    plusDM.push(0);
+                    minusDM.push(0);
+                    tr.push(data[i].high - data[i].low);
+                } else {
+                    const highDiff = data[i].high - prevHigh;
+                    const lowDiff = prevLow - data[i].low;
+                    
+                    plusDM.push(highDiff > lowDiff && highDiff > 0 ? highDiff : 0);
+                    minusDM.push(lowDiff > highDiff && lowDiff > 0 ? lowDiff : 0);
+                    
+                    tr.push(Math.max(
+                        data[i].high - data[i].low,
+                        Math.abs(data[i].high - data[i - 1].close),
+                        Math.abs(data[i].low - data[i - 1].close)
+                    ));
+                }
+                
+                prevHigh = data[i].high;
+                prevLow = data[i].low;
+            }
+            
+            let smoothPlusDM = plusDM[0];
+            let smoothMinusDM = minusDM[0];
+            let smoothTR = tr[0];
+            
+            for (let i = 0; i < data.length; i++) {
+                if (i < period) {
+                    adx.push(0);
+                } else {
+                    smoothPlusDM = (smoothPlusDM * (period - 1) + plusDM[i]) / period;
+                    smoothMinusDM = (smoothMinusDM * (period - 1) + minusDM[i]) / period;
+                    smoothTR = (smoothTR * (period - 1) + tr[i]) / period;
+                    
+                    const plusDI = smoothTR > 0 ? (smoothPlusDM / smoothTR) * 100 : 0;
+                    const minusDI = smoothTR > 0 ? (smoothMinusDM / smoothTR) * 100 : 0;
+                    const sum = plusDI + minusDI;
+                    const dx = sum > 0 ? Math.abs(plusDI - minusDI) / sum * 100 : 0;
+                    
+                    if (i === period) {
+                        adx.push(dx);
+                    } else {
+                        adx.push((adx[i - 1] * (period - 1) + dx) / period);
+                    }
+                }
+            }
+            
+            return adx;
+        }
+
+        function calculateBollingerBands(data, period = 20, stdDev = 2) {
+            const bb = [];
+            
+            for (let i = 0; i < data.length; i++) {
+                if (i < period - 1) {
+                    bb.push({upper: 0, middle: 0, lower: 0, width: 0});
+                    continue;
+                }
+                
+                const slice = data.slice(i - period + 1, i + 1);
+                const closes = slice.map(d => d.close);
+                const mean = closes.reduce((a, b) => a + b, 0) / period;
+                const variance = closes.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / period;
+                const std = Math.sqrt(variance);
+                
+                const upper = mean + (stdDev * std);
+                const lower = mean - (stdDev * std);
+                const width = ((upper - lower) / mean) * 100;
+                
+                bb.push({upper, middle: mean, lower, width});
+            }
+            
+            return bb;
+        }
+
+        function detectMarketRegime(data, index, atr, adx, bb, ema) {
+            if (index < 20) return {type: 'UNKNOWN', confidence: 0};
+            
+            const currentATR = atr[index];
+            const avgATR = atr.slice(Math.max(0, index - 20), index).reduce((a, b) => a + b, 0) / Math.min(20, index);
+            const volatilityRatio = avgATR > 0 ? currentATR / avgATR : 1;
+            
+            const currentADX = adx[index];
+            const currentBB = bb[index];
+            const currentPrice = data[index].close;
+            const currentEMA = ema[index];
+            
+            const recentPrices = data.slice(Math.max(0, index - 20), index + 1).map(d => d.close);
+            const priceChange = ((recentPrices[recentPrices.length - 1] - recentPrices[0]) / recentPrices[0]) * 100;
+            
+            const bbPosition = (currentPrice - currentBB.lower) / (currentBB.upper - currentBB.lower);
+            
+            let regime = {type: 'RANGING', confidence: 0};
+            
+            if (currentADX > 25 && Math.abs(priceChange) > 5) {
+                regime = {
+                    type: currentPrice > currentEMA ? 'TRENDING_UP' : 'TRENDING_DOWN',
+                    confidence: Math.min(currentADX / 50, 1)
+                };
+            }
+            else if (volatilityRatio > 1.5 && currentBB.width > 5) {
+                regime = {
+                    type: 'HIGH_VOLATILITY',
+                    confidence: Math.min(volatilityRatio / 2, 1)
+                };
+            }
+            else if (volatilityRatio < 0.7 && currentBB.width < 3) {
+                regime = {
+                    type: 'LOW_VOLATILITY',
+                    confidence: Math.min((1 - volatilityRatio) * 1.5, 1)
+                };
+            }
+            else if (currentADX < 20 && currentBB.width < 4) {
+                regime = {
+                    type: 'RANGING',
+                    confidence: Math.min((25 - currentADX) / 25, 1)
+                };
+            }
+            else if ((bbPosition > 0.95 || bbPosition < 0.05) && volatilityRatio > 1.2) {
+                regime = {
+                    type: 'BREAKOUT',
+                    confidence: Math.min(Math.abs(0.5 - bbPosition) * 2, 1)
+                };
+            }
+            else {
+                regime = {
+                    type: 'RANGING',
+                    confidence: 0.5
+                };
+            }
+            
+            return regime;
+        }
+
+        function getRegimeColor(regimeType) {
+            const colors = {
+                'TRENDING_UP': 'rgba(139, 92, 246, 0.15)',
+                'TRENDING_DOWN': 'rgba(236, 72, 153, 0.15)',
+                'HIGH_VOLATILITY': 'rgba(16, 185, 129, 0.15)',
+                'LOW_VOLATILITY': 'rgba(100, 116, 139, 0.15)',
+                'RANGING': 'rgba(245, 158, 11, 0.15)',
+                'BREAKOUT': 'rgba(6, 182, 212, 0.15)',
+                'UNKNOWN': 'rgba(71, 85, 105, 0.1)'
+            };
+            return colors[regimeType] || colors['UNKNOWN'];
+        }
+
+        function adjustParamsForRegime(baseParams, regime) {
+            const adjusted = {...baseParams};
+            
+            switch(regime.type) {
+                case 'TRENDING_UP':
+                case 'TRENDING_DOWN':
+                    adjusted.tp1Level = baseParams.tp1Level * 1.3;
+                    adjusted.tp2Level = baseParams.tp2Level * 1.3;
+                    adjusted.tp3Level = baseParams.tp3Level * 1.3;
+                    adjusted.tp4Level = baseParams.tp4Level * 1.2;
+                    adjusted.stopLoss = baseParams.stopLoss * 1.2;
+                    adjusted.trailStart = baseParams.trailStart * 0.8;
+                    break;
+                    
+                case 'HIGH_VOLATILITY':
+                    adjusted.stopLoss = baseParams.stopLoss * 1.5;
+                    adjusted.positionSize = baseParams.positionSize * 0.7;
+                    adjusted.tp1Level = baseParams.tp1Level * 1.2;
+                    break;
+                    
+                case 'LOW_VOLATILITY':
+                    adjusted.stopLoss = baseParams.stopLoss * 0.7;
+                    adjusted.tp1Level = baseParams.tp1Level * 0.8;
+                    adjusted.tp2Level = baseParams.tp2Level * 0.8;
+                    adjusted.positionSize = baseParams.positionSize * 1.1;
+                    break;
+                    
+                case 'RANGING':
+                    adjusted.tp1Level = baseParams.tp1Level * 0.6;
+                    adjusted.tp2Level = baseParams.tp2Level * 0.6;
+                    adjusted.stopLoss = baseParams.stopLoss * 0.8;
+                    adjusted.minStrength = baseParams.minStrength * 1.5;
+                    break;
+                    
+                case 'BREAKOUT':
+                    adjusted.tp1Level = baseParams.tp1Level * 1.5;
+                    adjusted.stopLoss = baseParams.stopLoss * 1.3;
+                    adjusted.volumeMult = baseParams.volumeMult * 1.2;
+                    break;
+            }
+            
+            return adjusted;
+        }
+
+        // ==================== S/R ZONE CALCULATIONS ====================
+        function findPivots(data, period) {
+            const pivots = [];
+            for (let i = period; i < data.length - period; i++) {
+                const h = data[i].high, l = data[i].low;
+                let isPH = true, isPL = true;
+                for (let j = i - period; j <= i + period; j++) {
+                    if (j !== i) {
+                        if (data[j].high >= h) isPH = false;
+                        if (data[j].low <= l) isPL = false;
+                    }
+                }
+                if (isPH) pivots.push({index: i, price: h});
+                if (isPL) pivots.push({index: i, price: l});
+            }
+            return pivots;
+        }
+
+        function calculateSRZones(data, pivots, idx, params) {
+            if (idx < 100) return [];
+            const recent = data.slice(Math.max(0, idx - 300), idx);
+            const width = (Math.max(...recent.map(b => b.high)) - Math.min(...recent.map(b => b.low))) * params.channelWidth / 100;
+            const rp = pivots.filter(p => idx - p.index <= params.lookback).map(p => p.price);
+            if (rp.length < 2) return [];
+            
+            const zones = [], used = new Set();
+            for (let i = 0; i < rp.length; i++) {
+                if (used.has(i)) continue;
+                let zh = rp[i], zl = rp[i], s = 1;
+                for (let j = 0; j < rp.length; j++) {
+                    if (j !== i && !used.has(j) && Math.abs(rp[j] - rp[i]) <= width) {
+                        zh = Math.max(zh, rp[j]);
+                        zl = Math.min(zl, rp[j]);
+                        s++;
+                        used.add(j);
+                    }
+                }
+                for (let k = Math.max(0, idx - params.lookback); k < idx; k++) {
+                    if (zl <= data[k].high && data[k].high <= zh) s += 0.5;
+                    if (zl <= data[k].low && data[k].low <= zh) s += 0.5;
+                }
+                if (s >= params.minStrength) zones.push({high: zh, low: zl, strength: s});
+            }
+            return zones.sort((a, b) => b.strength - a.strength).slice(0, params.maxSrZones);
+        }
+
+        function checkBreakout(data, idx, zones) {
+            if (idx < 1 || !zones.length) return null;
+            const cur = data[idx].close, prev = data[idx - 1].close;
+            if (zones.some(z => z.low <= cur && cur <= z.high)) return null;
+            for (const z of zones) {
+                if (prev <= z.high && cur > z.high) return 'LONG';
+                if (prev >= z.low && cur < z.low) return 'SHORT';
+            }
+            return null;
+        }
+
+        // ==================== UNIFIED SIGNAL GENERATION ====================
+        // THIS IS THE SINGLE SOURCE OF TRUTH FOR SIGNAL GENERATION
+        function generateSignals(data, params, useSeededRandom = false) {
+            if (useSeededRandom) {
+                rng.reset(42);
+            }
+            
+            const signals = [];
+            emaData = calculateEMA(data, params.emaPeriod);
+            const atrData = calculateATR(data, 14);
+            const adxData = calculateADX(data, 14);
+            const bbData = calculateBollingerBands(data, 20, 2);
+            
+            regimeData = [];
+            for (let i = 0; i < data.length; i++) {
+                const regime = detectMarketRegime(data, i, atrData, adxData, bbData, emaData);
+                regimeData.push(regime);
+            }
+            
+            const avgVol = data.map((_, i) => {
+                const s = Math.max(0, i - 19);
+                return data.slice(s, i + 1).reduce((a, b) => a + b.volume, 0) / (i - s + 1);
+            });
+            
+            const pivots = findPivots(data, params.pivotPeriod);
+            if (pivots.length < 2) return signals;
+            
+            srZonesHistory = [];
+            let zones = [];
+            const start = Math.max(params.pivotPeriod * 2, params.emaPeriod);
+            
+            for (let i = start; i < data.length; i++) {
+                if (i % 10 === 0 || !zones.length) {
+                    zones = calculateSRZones(data, pivots, i, params);
+                    srZonesHistory.push({index: i, zones: JSON.parse(JSON.stringify(zones))});
+                }
+                if (!zones.length) continue;
+                
+                const sig = checkBreakout(data, i, zones);
+                if (sig) {
+                    const regime = regimeData[i];
+                    const adjustedParams = adjustParamsForRegime(params, regime);
+                    
+                    const emaOk = sig === 'LONG' ? data[i].close > emaData[i] : data[i].close < emaData[i];
+                    const volOk = data[i].volume > avgVol[i] * adjustedParams.volumeMult;
+                    const regimeOk = regime.type !== 'LOW_VOLATILITY' || regime.confidence < 0.8;
+                    
+                    if (emaOk && volOk && regimeOk) {
+                        signals.push({
+                            index: i, 
+                            type: sig, 
+                            price: data[i].close, 
+                            regime: regime.type,
+                            adjustedParams: adjustedParams
+                        });
+                    }
+                }
+            }
+            
+            return signals;
+        }
+
+        // ==================== PROBABILISTIC DECISION FUNCTION ====================
+        function tpFirstProbability(a, b, mu, sigma2) {
+            if (a <= 0 || b <= 0) return NaN;
+            if (sigma2 <= 0 || Math.abs(mu) < 1e-12) return b / (a + b);
+            const x = 2.0 * mu * a / sigma2;
+            const y = -2.0 * mu * b / sigma2;
+            const ex = Math.exp(Math.max(Math.min(x, 700), -700));
+            const ey = Math.exp(Math.max(Math.min(y, 700), -700));
+            const denom = ex - ey;
+            if (Math.abs(denom) < 1e-15) return b / (a + b);
+            return Math.max(0.0, Math.min(1.0, (1.0 - ey) / denom));
+        }
+
+        function decide(entry, tp, sl, bar, dir, useSeededRandom = false) {
+            if (![entry, tp, sl, bar.open, bar.high, bar.low, bar.close].every(v => v > 0)) return 'NONE';
+            
+            let a, b, canHitTp, canHitSl;
+            if (dir === 'LONG') {
+                a = Math.abs(tp - entry);
+                b = Math.abs(entry - sl);
+                canHitTp = bar.high >= tp;
+                canHitSl = bar.low <= sl;
+            } else {
+                a = Math.abs(sl - entry);
+                b = Math.abs(entry - tp);
+                canHitTp = bar.low <= tp;
+                canHitSl = bar.high >= sl;
+            }
+            
+            if (!canHitTp && !canHitSl) return 'NONE';
+            if (canHitTp && !canHitSl) return 'TP';
+            if (!canHitTp && canHitSl) return 'SL';
+            
+            const mu = Math.log(bar.close / bar.open);
+            let sigma2 = 0.0;
+            if (bar.low > 0 && bar.high > bar.low) {
+                sigma2 = (1.0 / (4.0 * Math.log(2.0))) * Math.pow(Math.log(bar.high / bar.low), 2);
+            }
+            
+            let pTp = tpFirstProbability(a, b, mu, sigma2);
+            if (isNaN(pTp)) pTp = b / (a + b);
+            
+            const randomValue = useSeededRandom ? rng.next() : Math.random();
+            return randomValue < pTp ? 'TP' : 'SL';
+        }
+
+        // ==================== P&L CALCULATION ====================
+        function calcPnl(pos, exit, size, comm, lev) {
+            const notional = size * lev;
+            const pct = pos.dir === 'LONG' ? (exit - pos.entry) / pos.entry : (pos.entry - exit) / pos.entry;
+            const gross = notional * Math.max(Math.min(pct, 10), -0.99);
+            const c = Math.abs(notional * (1 + pct)) * comm;
+            const net = gross - c;
+            return {val: Math.max(0, size + net), pnl: net};
+        }
+
+        // ==================== BACKTEST ENGINE ====================
+        function runBacktest(data, signals, lev, useSeededRandom = false) {
+            if (useSeededRandom) {
+                rng.reset(42);
+            }
+            
+            let cap = 10000, posCap = 0;
+            const equity = [{i: 0, v: 10000}];
+            allExits = [];
+            allTrades = [];
+            allEntries = [];
+            let pos = null, id = 0;
+
+            const start = Math.max(PARAMS.pivotPeriod * 2, PARAMS.emaPeriod);
+            
+            for (let i = start; i < data.length; i++) {
+                const bar = data[i];
+                const currentSignal = signals.find(s => s.index === i);
+                
+                if (pos) {
+                    if (currentSignal && currentSignal.type === pos.dir) {
+                        continue;
+                    }
+                    
+                    if (currentSignal && currentSignal.type !== pos.dir) {
+                        const pnl = calcPnl(pos, currentSignal.price, pos.size, 0.001, lev);
+                        allExits.push({index: i, price: currentSignal.price, type: 'OPPOSITE', dir: pos.dir, id: pos.id});
+                        cap += pnl.val;
+                        allTrades.push({...pos, exitPrice: currentSignal.price, exitReason: 'OPPOSITE', exitIndex: i, finalCapital: cap});
+                        posCap = 0;
+                        equity.push({i: i, v: cap});
+                        pos = null;
+                    }
+                    
+                    if (pos && pos.trail) {
+                        if (pos.dir === 'LONG') {
+                            if (bar.high >= pos.entry * (1 + pos.params.trailStart / 100)) {
+                                const nt = bar.high * (1 - pos.params.trailOffset / 100);
+                                if (pos.tsp === 0 || nt > pos.tsp) pos.tsp = nt;
+                            }
+                            if (pos.tsp > 0 && bar.low <= pos.tsp) {
+                                const pnl = calcPnl(pos, pos.tsp, pos.size, 0.001, lev);
+                                allExits.push({index: i, price: pos.tsp, type: 'TRAIL', dir: pos.dir, id: pos.id});
+                                cap += pnl.val;
+                                allTrades.push({...pos, exitPrice: pos.tsp, exitReason: 'TRAIL', exitIndex: i, finalCapital: cap});
+                                posCap = 0;
+                                equity.push({i: i, v: cap});
+                                pos = null;
+                            }
+                        } else {
+                            if (bar.low <= pos.entry * (1 - pos.params.trailStart / 100)) {
+                                const nt = bar.low * (1 + pos.params.trailOffset / 100);
+                                if (pos.tsp === 0 || nt < pos.tsp) pos.tsp = nt;
+                            }
+                            if (pos.tsp > 0 && bar.high >= pos.tsp) {
+                                const pnl = calcPnl(pos, pos.tsp, pos.size, 0.001, lev);
+                                allExits.push({index: i, price: pos.tsp, type: 'TRAIL', dir: pos.dir, id: pos.id});
+                                cap += pnl.val;
+                                allTrades.push({...pos, exitPrice: pos.tsp, exitReason: 'TRAIL', exitIndex: i, finalCapital: cap});
+                                posCap = 0;
+                                equity.push({i: i, v: cap});
+                                pos = null;
+                            }
+                        }
+                    }
+                    
+                    if (pos) {
+                        let sl, tp, tpp, tpl;
+                        if (pos.dir === 'LONG') {
+                            sl = pos.entry * (1 - pos.params.stopLoss / 100);
+                            if (!pos.tp1) { tp = pos.entry * (1 + pos.params.tp1Level / 100); tpp = pos.params.tp1Percent; tpl = 1; }
+                            else if (!pos.tp2) { tp = pos.entry * (1 + pos.params.tp2Level / 100); tpp = pos.params.tp2Percent; tpl = 2; }
+                            else if (!pos.tp3) { tp = pos.entry * (1 + pos.params.tp3Level / 100); tpp = pos.params.tp3Percent; tpl = 3; }
+                            else if (!pos.tp4) { tp = pos.entry * (1 + pos.params.tp4Level / 100); tpp = pos.params.tp4Percent; tpl = 4; }
+                            else continue;
+                        } else {
+                            sl = pos.entry * (1 + pos.params.stopLoss / 100);
+                            if (!pos.tp1) { tp = pos.entry * (1 - pos.params.tp1Level / 100); tpp = pos.params.tp1Percent; tpl = 1; }
+                            else if (!pos.tp2) { tp = pos.entry * (1 - pos.params.tp2Level / 100); tpp = pos.params.tp2Percent; tpl = 2; }
+                            else if (!pos.tp3) { tp = pos.entry * (1 - pos.params.tp3Level / 100); tpp = pos.params.tp3Percent; tpl = 3; }
+                            else if (!pos.tp4) { tp = pos.entry * (1 - pos.params.tp4Level / 100); tpp = pos.params.tp4Percent; tpl = 4; }
+                            else continue;
+                        }
+                        
+                        const hit = decide(pos.entry, tp, sl, bar, pos.dir, useSeededRandom);
+                        if (hit === 'SL') {
+                            const pnl = calcPnl(pos, sl, pos.size, 0.001, lev);
+                            allExits.push({index: i, price: sl, type: 'SL', dir: pos.dir, id: pos.id});
+                            cap += pnl.val;
+                            allTrades.push({...pos, exitPrice: sl, exitReason: 'SL', exitIndex: i, finalCapital: cap});
+                            posCap = 0;
+                            equity.push({i: i, v: cap});
+                            pos = null;
+                        } else if (hit === 'TP') {
+                            const sz = pos.size * tpp / 100;
+                            const pnl = calcPnl(pos, tp, sz, 0.001, lev);
+                            allExits.push({index: i, price: tp, type: 'TP' + tpl, dir: pos.dir, id: pos.id});
+                            
+                            if (tpl === 1) pos.trail = true;
+                            if (tpl === 4) {
+                                cap += pnl.val;
+                                allTrades.push({...pos, exitPrice: tp, exitReason: 'TP4', exitIndex: i, finalCapital: cap});
+                                posCap = 0;
+                                equity.push({i: i, v: cap});
+                                pos = null;
+                            } else {
+                                pos['tp' + tpl] = true;
+                                pos.size -= sz;
+                                cap += pnl.val;
+                                posCap -= sz;
+                                equity.push({i: i, v: cap + posCap});
+                            }
+                        }
+                    }
+                }
+                
+                if (!pos && currentSignal && cap > 100) {
+                    const total = cap + posCap;
+                    const adjustedParams = currentSignal.adjustedParams || PARAMS;
+                    const size = total * (adjustedParams.positionSize / 100);
+                    const comm = size * lev * 0.001;
+                    if (cap >= size + comm) {
+                        posCap = size;
+                        cap = total - size - comm;
+                        pos = {
+                            id: ++id, 
+                            dir: currentSignal.type, 
+                            entry: currentSignal.price, 
+                            size: size, 
+                            entryIndex: i, 
+                            tp1: false, 
+                            tp2: false, 
+                            tp3: false, 
+                            tp4: false, 
+                            trail: false, 
+                            tsp: 0, 
+                            capitalBefore: total,
+                            regime: currentSignal.regime || 'UNKNOWN',
+                            params: adjustedParams
+                        };
+                        allEntries.push({index: i, price: currentSignal.price, type: currentSignal.type, regime: currentSignal.regime});
+                    }
+                }
+            }
+            
+            if (pos) {
+                const lastPrice = data[data.length - 1].close;
+                const pnl = calcPnl(pos, lastPrice, pos.size, 0.001, lev);
+                cap += pnl.val;
+                allTrades.push({...pos, exitPrice: lastPrice, exitReason: 'END', exitIndex: data.length - 1, finalCapital: cap});
+                equity.push({i: data.length - 1, v: cap});
+            }
+            
+            const maxDD = equity.reduce((max, curr, i) => {
+                const peak = Math.max(...equity.slice(0, i + 1).map(e => e.v));
+                const dd = ((curr.v - peak) / peak) * 100;
+                return Math.min(max, dd);
+            }, 0);
+            
+            return {
+                cap: cap,
+                roi: ((cap - 10000) / 10000) * 100,
+                wr: allTrades.length ? (allTrades.filter(t => t.exitReason !== 'SL').length / allTrades.length) * 100 : 0,
+                total: allTrades.length,
+                equity: equity,
+                maxDD: maxDD
+            };
+        }
+
+        // ==================== CHART UPDATES ====================
+        function updateCharts(equity) {
+            const vd = data.slice(viewRange.start, viewRange.end);
+            const ve = allExits.filter(e => e.index >= viewRange.start && e.index < viewRange.end);
+            const ventry = allEntries.filter(e => e.index >= viewRange.start && e.index < viewRange.end);
+            const vema = emaData.slice(viewRange.start, viewRange.end);
+            
+            if (priceChart) priceChart.destroy();
+            const ctx1 = document.getElementById('priceChart').getContext('2d');
+            
+            const datasets = [
+                {
+                    label: 'Close Price', 
+                    data: vd.map(d => d.close), 
+                    borderColor: '#3b82f6', 
+                    borderWidth: 2, 
+                    pointRadius: 0, 
+                    order: 1
+                }
+            ];
+            
+            if (layers.ema) {
+                datasets.push({
+                    label: 'EMA(' + PARAMS.emaPeriod + ')', 
+                    data: vema, 
+                    borderColor: '#8b5cf6', 
+                    borderWidth: 2, 
+                    pointRadius: 0,
+                    borderDash: [5, 5],
+                    order: 2
+                });
+            }
+            
+            if (layers.entries) {
+                ventry.forEach(s => {
+                    datasets.push({
+                        label: s.type + ' @ $' + s.price.toFixed(2),
+                        data: Array(vd.length).fill(null).map((_, i) => i === s.index - viewRange.start ? s.price : null),
+                        borderColor: s.type === 'LONG' ? '#10b981' : '#ef4444',
+                        backgroundColor: s.type === 'LONG' ? '#10b981' : '#ef4444',
+                        pointRadius: 8,
+                        pointStyle: 'triangle',
+                        rotation: s.type === 'LONG' ? 0 : 180,
+                        borderWidth: 2,
+                        showLine: false,
+                        order: 0
+                    });
+                });
+            }
+            
+            const exitColors = {
+                TP1: '#22c55e',
+                TP2: '#16a34a',
+                TP3: '#15803d',
+                TP4: '#166534',
+                SL: '#dc2626',
+                TRAIL: '#06b6d4'
+            };
+            
+            if (layers.tp || layers.sl || layers.trail) {
+                ve.forEach(e => {
+                    const show = (e.type.startsWith('TP') && layers.tp) || 
+                                (e.type === 'SL' && layers.sl) || 
+                                (e.type === 'TRAIL' && layers.trail);
+                    if (show) {
+                        const exitLabel = e.type + ' @ $' + e.price.toFixed(2) + ' (' + e.dir + ')';
+                        datasets.push({
+                            label: exitLabel,
+                            data: Array(vd.length).fill(null).map((_, i) => i === e.index - viewRange.start ? e.price : null),
+                            borderColor: exitColors[e.type],
+                            backgroundColor: exitColors[e.type],
+                            pointRadius: e.type === 'SL' ? 11 : (e.type === 'TRAIL' ? 12 : 9),
+                            pointStyle: e.type === 'SL' ? 'crossRot' : (e.type === 'TRAIL' ? 'star' : 'circle'),
+                            borderWidth: 3,
+                            showLine: false,
+                            order: 0
+                        });
+                    }
+                });
+            }
+            
+            priceChart = new Chart(ctx1, {
+                type: 'line',
+                data: { labels: vd.map((_, i) => viewRange.start + i), datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { 
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                            titleColor: '#e2e8f0',
+                            bodyColor: '#cbd5e1',
+                            borderColor: '#334155',
+                            borderWidth: 2,
+                            padding: 12,
+                            displayColors: true,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            callbacks: {
+                                label: (context) => {
+                                    if (context.parsed.y === null) return null;
+                                    const label = context.dataset.label || '';
+                                    if (label.includes('@')) {
+                                        return label;
+                                    }
+                                    return `${label}: $${context.parsed.y.toFixed(2)}`;
+                                },
+                                title: (items) => {
+                                    return `Candle Index: ${items[0].label}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            ticks: { color: '#94a3b8' }, 
+                            grid: { color: '#334155' }
+                        },
+                        x: { 
+                            ticks: { color: '#94a3b8', maxTicksLimit: 20 }, 
+                            grid: { color: '#334155' }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                },
+                plugins: [{
+                    id: 'regimeBackground',
+                    beforeDatasetsDraw: (chart) => {
+                        if (!layers.regimes || !regimeData.length) return;
+                        const ctx = chart.ctx;
+                        const xAxis = chart.scales.x;
+                        const yAxis = chart.scales.y;
+                        
+                        const vRegimes = regimeData.slice(viewRange.start, viewRange.end);
+                        
+                        let currentRegime = null;
+                        let startX = null;
+                        
+                        vRegimes.forEach((regime, idx) => {
+                            const x = xAxis.getPixelForValue(idx);
+                            
+                            if (!currentRegime || currentRegime.type !== regime.type) {
+                                if (currentRegime && startX !== null) {
+                                    ctx.fillStyle = getRegimeColor(currentRegime.type);
+                                    ctx.fillRect(startX, yAxis.top, x - startX, yAxis.bottom - yAxis.top);
+                                    
+                                    ctx.strokeStyle = getRegimeColor(currentRegime.type).replace('0.15', '0.4');
+                                    ctx.lineWidth = 2;
+                                    ctx.strokeRect(startX, yAxis.top, x - startX, yAxis.bottom - yAxis.top);
+                                }
+                                currentRegime = regime;
+                                startX = x;
+                            }
+                            
+                            if (idx === vRegimes.length - 1 && currentRegime && startX !== null) {
+                                ctx.fillStyle = getRegimeColor(currentRegime.type);
+                                ctx.fillRect(startX, yAxis.top, xAxis.right - startX, yAxis.bottom - yAxis.top);
+                                
+                                ctx.strokeStyle = getRegimeColor(currentRegime.type).replace('0.15', '0.4');
+                                ctx.lineWidth = 2;
+                                ctx.strokeRect(startX, yAxis.top, xAxis.right - startX, yAxis.bottom - yAxis.top);
+                            }
+                        });
+                        
+                        vRegimes.forEach((regime, idx) => {
+                            if (idx % 30 === 0) {
+                                const x = xAxis.getPixelForValue(idx);
+                                const y = yAxis.top + 20;
+                                
+                                ctx.save();
+                                ctx.font = 'bold 10px system-ui';
+                                ctx.fillStyle = '#fff';
+                                ctx.textAlign = 'left';
+                                
+                                const regimeName = regime.type.replace('_', ' ');
+                                const confidence = Math.round(regime.confidence * 100);
+                                const text = `${regimeName} (${confidence}%)`;
+                                
+                                const metrics = ctx.measureText(text);
+                                const padding = 4;
+                                
+                                ctx.fillStyle = getRegimeColor(regime.type).replace('0.15', '0.8');
+                                ctx.fillRect(x, y - 12, metrics.width + padding * 2, 16);
+                                
+                                ctx.fillStyle = '#fff';
+                                ctx.fillText(text, x + padding, y);
+                                ctx.restore();
+                            }
+                        });
+                    }
+                }, {
+                    id: 'srZones',
+                    beforeDatasetsDraw: (chart) => {
+                        if (!layers.sr) return;
+                        const ctx = chart.ctx;
+                        const xAxis = chart.scales.x;
+                        const yAxis = chart.scales.y;
+                        
+                        let activeZones = null;
+                        for (let i = srZonesHistory.length - 1; i >= 0; i--) {
+                            if (srZonesHistory[i].index <= viewRange.end) {
+                                activeZones = srZonesHistory[i].zones;
+                                break;
+                            }
+                        }
+                        
+                        if (!activeZones || activeZones.length === 0) return;
+                        
+                        activeZones.forEach((zone, idx) => {
+                            const yTop = yAxis.getPixelForValue(zone.high);
+                            const yBot = yAxis.getPixelForValue(zone.low);
+                            
+                            if (yTop > yAxis.bottom || yBot < yAxis.top) return;
+                            
+                            ctx.save();
+                            
+                            const gradient = ctx.createLinearGradient(xAxis.left, yTop, xAxis.left, yBot);
+                            gradient.addColorStop(0, `rgba(16, 185, 129, ${0.18 + idx * 0.04})`);
+                            gradient.addColorStop(0.5, `rgba(16, 185, 129, ${0.10 + idx * 0.02})`);
+                            gradient.addColorStop(1, `rgba(16, 185, 129, ${0.18 + idx * 0.04})`);
+                            
+                            ctx.fillStyle = gradient;
+                            ctx.fillRect(xAxis.left, yTop, xAxis.right - xAxis.left, yBot - yTop);
+                            
+                            ctx.strokeStyle = `rgba(16, 185, 129, ${0.5 + idx * 0.1})`;
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([8, 4]);
+                            ctx.beginPath();
+                            ctx.moveTo(xAxis.left, yTop);
+                            ctx.lineTo(xAxis.right, yTop);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.moveTo(xAxis.left, yBot);
+                            ctx.lineTo(xAxis.right, yBot);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            
+                            ctx.fillStyle = '#10b981';
+                            ctx.font = 'bold 11px system-ui';
+                            ctx.textAlign = 'right';
+                            const midY = (yTop + yBot) / 2;
+                            ctx.fillText(`S/R ${zone.strength.toFixed(1)}`, xAxis.right - 10, midY + 4);
+                            
+                            ctx.restore();
+                        });
+                    }
+                }, {
+                    id: 'entryLabels',
+                    afterDatasetsDraw: (chart) => {
+                        if (!layers.entries) return;
+                        const ctx = chart.ctx;
+                        const xAxis = chart.scales.x;
+                        const yAxis = chart.scales.y;
+                        
+                        ventry.forEach(entry => {
+                            const dataIndex = entry.index - viewRange.start;
+                            if (dataIndex < 0 || dataIndex >= vd.length) return;
+                            
+                            const x = xAxis.getPixelForValue(dataIndex);
+                            const y = yAxis.getPixelForValue(entry.price);
+                            
+                            if (x < xAxis.left || x > xAxis.right || y < yAxis.top || y > yAxis.bottom) return;
+                            
+                            ctx.save();
+                            
+                            const isLong = entry.type === 'LONG';
+                            const bgColor = isLong ? '#10b981' : '#ef4444';
+                            const borderColor = isLong ? '#059669' : '#dc2626';
+                            const textColor = '#ffffff';
+                            
+                            // Enhanced label with regime info
+                            const mainLabel = `${entry.type}`;
+                            const priceLabel = `${entry.price.toFixed(2)}`;
+                            const regimeLabel = entry.regime ? entry.regime.replace('_', ' ') : '';
+                            
+                            ctx.font = 'bold 13px system-ui';
+                            const mainWidth = ctx.measureText(mainLabel).width;
+                            ctx.font = '11px system-ui';
+                            const priceWidth = ctx.measureText(priceLabel).width;
+                            const regimeWidth = regimeLabel ? ctx.measureText(regimeLabel).width : 0;
+                            
+                            const maxWidth = Math.max(mainWidth, priceWidth, regimeWidth);
+                            const padding = 10;
+                            const boxWidth = maxWidth + padding * 2;
+                            const boxHeight = regimeLabel ? 48 : 36;
+                            
+                            const offsetY = isLong ? -boxHeight - 15 : boxHeight + 15;
+                            const labelX = x;
+                            const labelY = y + offsetY;
+                            
+                            // Draw shadow
+                            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                            ctx.beginPath();
+                            ctx.roundRect(labelX - boxWidth / 2 + 2, labelY - boxHeight / 2 + 2, boxWidth, boxHeight, 6);
+                            ctx.fill();
+                            
+                            // Draw background
+                            ctx.fillStyle = bgColor;
+                            ctx.beginPath();
+                            ctx.roundRect(labelX - boxWidth / 2, labelY - boxHeight / 2, boxWidth, boxHeight, 6);
+                            ctx.fill();
+                            
+                            // Draw border
+                            ctx.strokeStyle = borderColor;
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            
+                            // Draw connector line
+                            ctx.strokeStyle = bgColor;
+                            ctx.lineWidth = 2;
+                            ctx.setLineDash([4, 3]);
+                            ctx.beginPath();
+                            ctx.moveTo(x, y);
+                            ctx.lineTo(labelX, labelY + (isLong ? boxHeight / 2 : -boxHeight / 2));
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            
+                            // Draw arrow at entry point
+                            ctx.fillStyle = bgColor;
+                            ctx.beginPath();
+                            if (isLong) {
+                                ctx.moveTo(x, y - 8);
+                                ctx.lineTo(x - 6, y);
+                                ctx.lineTo(x + 6, y);
+                            } else {
+                                ctx.moveTo(x, y + 8);
+                                ctx.lineTo(x - 6, y);
+                                ctx.lineTo(x + 6, y);
+                            }
+                            ctx.closePath();
+                            ctx.fill();
+                            
+                            // Draw text
+                            ctx.fillStyle = textColor;
+                            ctx.textAlign = 'center';
+                            
+                            // Main label (LONG/SHORT)
+                            ctx.font = 'bold 13px system-ui';
+                            ctx.fillText(mainLabel, labelX, labelY - (regimeLabel ? 12 : 6));
+                            
+                            // Price
+                            ctx.font = '11px system-ui';
+                            ctx.fillText(priceLabel, labelX, labelY + (regimeLabel ? 2 : 6));
+                            
+                            // Regime
+                            if (regimeLabel) {
+                                ctx.font = 'italic 9px system-ui';
+                                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                                ctx.fillText(regimeLabel, labelX, labelY + 14);
+                            }
+                            
+                            ctx.restore();
+                        });
+                    }
+                }, {
+                    id: 'exitLabels',
+                    afterDatasetsDraw: (chart) => {
+                        const ctx = chart.ctx;
+                        const xAxis = chart.scales.x;
+                        const yAxis = chart.scales.y;
+                        
+                        const exitConfig = {
+                            'TP1': { color: '#22c55e', label: 'TP1', size: 20, show: layers.tp },
+                            'TP2': { color: '#16a34a', label: 'TP2', size: 22, show: layers.tp },
+                            'TP3': { color: '#15803d', label: 'TP3', size: 24, show: layers.tp },
+                            'TP4': { color: '#166534', label: 'TP4', size: 26, show: layers.tp },
+                            'SL': { color: '#dc2626', label: 'STOP', size: 24, show: layers.sl },
+                            'TRAIL': { color: '#06b6d4', label: 'TRAIL', size: 24, show: layers.trail }
+                        };
+                        
+                        ve.forEach(exit => {
+                            const config = exitConfig[exit.type];
+                            if (!config || !config.show) return;
+                            
+                            const dataIndex = exit.index - viewRange.start;
+                            if (dataIndex < 0 || dataIndex >= vd.length) return;
+                            
+                            const x = xAxis.getPixelForValue(dataIndex);
+                            const y = yAxis.getPixelForValue(exit.price);
+                            
+                            if (x < xAxis.left || x > xAxis.right || y < yAxis.top || y > yAxis.bottom) return;
+                            
+                            ctx.save();
+                            
+                            const isLong = exit.dir === 'LONG';
+                            const priceLabel = `${exit.price.toFixed(2)}`;
+                            
+                            ctx.font = 'bold 11px system-ui';
+                            const labelWidth = ctx.measureText(config.label).width;
+                            ctx.font = '10px system-ui';
+                            const priceWidth = ctx.measureText(priceLabel).width;
+                            
+                            const maxWidth = Math.max(labelWidth, priceWidth);
+                            const padding = 8;
+                            const boxWidth = maxWidth + padding * 2;
+                            const boxHeight = 32;
+                            
+                            // Position based on trade direction and exit type
+                            let offsetY;
+                            if (exit.type === 'SL') {
+                                offsetY = isLong ? boxHeight + 10 : -boxHeight - 10;
+                            } else if (exit.type === 'TRAIL') {
+                                offsetY = isLong ? -boxHeight - 10 : boxHeight + 10;
+                            } else {
+                                offsetY = isLong ? -boxHeight - 10 : boxHeight + 10;
+                            }
+                            
+                            const labelX = x;
+                            const labelY = y + offsetY;
+                            
+                            // Draw shadow
+                            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                            ctx.beginPath();
+                            ctx.roundRect(labelX - boxWidth / 2 + 2, labelY - boxHeight / 2 + 2, boxWidth, boxHeight, 5);
+                            ctx.fill();
+                            
+                            // Draw background
+                            const gradient = ctx.createLinearGradient(labelX - boxWidth / 2, labelY - boxHeight / 2, labelX - boxWidth / 2, labelY + boxHeight / 2);
+                            gradient.addColorStop(0, config.color);
+                            gradient.addColorStop(1, config.color + 'dd');
+                            ctx.fillStyle = gradient;
+                            ctx.beginPath();
+                            ctx.roundRect(labelX - boxWidth / 2, labelY - boxHeight / 2, boxWidth, boxHeight, 5);
+                            ctx.fill();
+                            
+                            // Draw border
+                            ctx.strokeStyle = config.color;
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            
+                            // Draw connector line
+                            ctx.strokeStyle = config.color + 'aa';
+                            ctx.lineWidth = 1.5;
+                            ctx.setLineDash([3, 2]);
+                            ctx.beginPath();
+                            ctx.moveTo(x, y);
+                            ctx.lineTo(labelX, labelY + (offsetY > 0 ? -boxHeight / 2 : boxHeight / 2));
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            
+                            // Draw marker at exit point
+                            ctx.fillStyle = config.color;
+                            ctx.strokeStyle = '#ffffff';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            
+                            if (exit.type === 'SL') {
+                                // X marker for stop loss
+                                const size = 8;
+                                ctx.moveTo(x - size, y - size);
+                                ctx.lineTo(x + size, y + size);
+                                ctx.moveTo(x + size, y - size);
+                                ctx.lineTo(x - size, y + size);
+                                ctx.stroke();
+                            } else if (exit.type === 'TRAIL') {
+                                // Star marker for trailing stop
+                                const size = 6;
+                                for (let i = 0; i < 5; i++) {
+                                    const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                                    const px = x + size * Math.cos(angle);
+                                    const py = y + size * Math.sin(angle);
+                                    if (i === 0) ctx.moveTo(px, py);
+                                    else ctx.lineTo(px, py);
+                                }
+                                ctx.closePath();
+                                ctx.fill();
+                                ctx.stroke();
+                            } else {
+                                // Circle marker for take profits
+                                ctx.arc(x, y, 6, 0, 2 * Math.PI);
+                                ctx.fill();
+                                ctx.stroke();
+                            }
+                            
+                            // Draw text
+                            ctx.fillStyle = '#ffffff';
+                            ctx.textAlign = 'center';
+                            
+                            // Exit type label
+                            ctx.font = 'bold 11px system-ui';
+                            ctx.fillText(config.label, labelX, labelY - 6);
+                            
+                            // Price
+                            ctx.font = '10px system-ui';
+                            ctx.fillText(priceLabel, labelX, labelY + 6);
+                            
+                            ctx.restore();
+                        });
+                    }
+                }]
+            });
+            
+            if (equityChart) equityChart.destroy();
+            const ctx2 = document.getElementById('equityChart').getContext('2d');
+            equityChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: equity.map(e => e.i),
+                    datasets: [{
+                        label: 'Capital', 
+                        data: equity.map(e => e.v), 
+                        borderColor: '#10b981', 
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 2, 
+                        pointRadius: 0,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                        x: { ticks: { color: '#94a3b8', maxTicksLimit: 20 }, grid: { color: '#334155' } }
+                    }
+                }
+            });
+        }
+
+        function updateRegimeStats() {
+            if (!allTrades.length) return;
+            
+            const regimeStats = {};
+            const regimeTypes = ['TRENDING_UP', 'TRENDING_DOWN', 'HIGH_VOLATILITY', 'LOW_VOLATILITY', 'RANGING', 'BREAKOUT', 'UNKNOWN'];
+            
+            regimeTypes.forEach(type => {
+                regimeStats[type] = {
+                    trades: 0,
+                    wins: 0,
+                    totalPnL: 0,
+                    avgPnL: 0,
+                    winRate: 0
+                };
+            });
+            
+            allTrades.forEach(trade => {
+                const regime = trade.regime || 'UNKNOWN';
+                if (!regimeStats[regime]) return;
+                
+                regimeStats[regime].trades++;
+                const pnl = trade.finalCapital - trade.capitalBefore;
+                regimeStats[regime].totalPnL += pnl;
+                
+                if (trade.exitReason !== 'SL') {
+                    regimeStats[regime].wins++;
+                }
+            });
+            
+            Object.keys(regimeStats).forEach(regime => {
+                const stats = regimeStats[regime];
+                if (stats.trades > 0) {
+                    stats.avgPnL = stats.totalPnL / stats.trades;
+                    stats.winRate = (stats.wins / stats.trades) * 100;
+                }
+            });
+            
+            const statsHTML = Object.keys(regimeStats)
+                .filter(regime => regimeStats[regime].trades > 0)
+                .map(regime => {
+                    const stats = regimeStats[regime];
+                    const colorMap = {
+                        'TRENDING_UP': '#8b5cf6',
+                        'TRENDING_DOWN': '#ec4899',
+                        'HIGH_VOLATILITY': '#10b981',
+                        'LOW_VOLATILITY': '#64748b',
+                        'RANGING': '#f59e0b',
+                        'BREAKOUT': '#06b6d4',
+                        'UNKNOWN': '#475569'
+                    };
+                    const color = colorMap[regime];
+                    
+                    return `
+                        <div style="background: #0f172a; padding: 16px; border-radius: 8px; border-left: 4px solid ${color};">
+                            <h3 style="font-size: 14px; margin-bottom: 12px; color: ${color};">${regime.replace('_', ' ')}</h3>
+                            <div style="display: grid; gap: 8px; font-size: 13px;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #94a3b8;">Trades:</span>
+                                    <strong style="color: #e2e8f0;">${stats.trades}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #94a3b8;">Win Rate:</span>
+                                    <strong style="color: ${stats.winRate >= 50 ? '#10b981' : '#ef4444'};">${stats.winRate.toFixed(1)}%</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #94a3b8;">Avg P&L:</span>
+                                    <strong style="color: ${stats.avgPnL >= 0 ? '#10b981' : '#ef4444'};">$${stats.avgPnL.toFixed(2)}</strong>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #94a3b8;">Total P&L:</span>
+                                    <strong style="color: ${stats.totalPnL >= 0 ? '#10b981' : '#ef4444'};">$${stats.totalPnL.toFixed(2)}</strong>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+            
+            document.getElementById('regimeStats').innerHTML = statsHTML || '<p style="color: #94a3b8;">No regime data available</p>';
+        }
+
+        function runFullBacktest() {
+            const useSeeded = document.getElementById('useSeededRng').checked;
+            updateRngModeDisplay(useSeeded ? 'seeded' : 'realistic', useSeeded ? 42 : null);
+            
+            PARAMS.leverage = parseInt(document.getElementById('leverage').value);
+            
+            // UNIFIED SIGNAL GENERATION
+            const signals = generateSignals(data, PARAMS, useSeeded);
+            const results = runBacktest(data, signals, PARAMS.leverage, useSeeded);
+            
+            document.getElementById('finalCapital').textContent = '$' + results.cap.toFixed(2);
+            document.getElementById('roi').textContent = results.roi.toFixed(2) + '%';
+            document.getElementById('roi').className = 'stat-value ' + (results.roi >= 0 ? 'green' : 'red');
+            document.getElementById('winRate').textContent = results.wr.toFixed(1) + '%';
+            document.getElementById('totalTrades').textContent = results.total;
+            document.getElementById('maxDD').textContent = results.maxDD.toFixed(2) + '%';
+            
+            updateCharts(results.equity);
+            updateRegimeStats();
+        }
+
+        // ==================== MOCK DATA ====================
+        function generateMockData() {
+            const mock = [];
+            let p = 2000;
+            for (let i = 0; i < 2000; i++) {
+                p = Math.max(1500, Math.min(3000, p + (Math.random() - 0.48) * 50));
+                const o = p;
+                const h = o + Math.random() * 30;
+                const l = o - Math.random() * 30;
+                const c = l + Math.random() * (h - l);
+                mock.push({open: o, high: h, low: l, close: c, volume: 1000000 + Math.random() * 5000000});
+            }
+            return mock;
+        }
+
+        async function loadRealData() {
+            document.getElementById('dataSource').textContent = 'Loading...';
+            const all = [];
+            let start = new Date('2019-11-19').getTime();
+            
+            // FIXED ENDPOINT: October 5, 2025, 19:00 UTC
+            // This ensures reproducible results across sessions
+            const end = new Date('2025-12-31T19:00:00Z').getTime();
+            
+            while (start < end) {
+                try {
+                    const url = 'https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=4h&startTime=' + start + '&limit=1000';
+                    const res = await fetch(url);
+                    const d = await res.json();
+                    if (!d.length) break;
+                    all.push(...d);
+                    start = d[d.length - 1][0] + 1;
+                    if (d.length < 1000) break;
+                    await new Promise(r => setTimeout(r, 250));
+                } catch (e) {
+                    break;
+                }
+            }
+            
+            if (all.length > 0) {
+                data = all.map(d => ({open: +d[1], high: +d[2], low: +d[3], close: +d[4], volume: +d[5]}));
+                viewRange = {start: Math.max(0, data.length - 500), end: data.length};
+                const endDate = new Date(end).toLocaleString('ro-RO', {timeZone: 'UTC'});
+                document.getElementById('dataSource').textContent = 'Binance Real Data (' + data.length + ' candles) - Fixed until ' + endDate + ' UTC';
+                runFullBacktest();
+            }
+        }
+
+        // ==================== NAVIGATION ====================
+        function navigate(n) {
+            viewRange.start = Math.max(0, Math.min(data.length - 100, viewRange.start + n));
+            viewRange.end = Math.max(100, Math.min(data.length, viewRange.end + n));
+            runFullBacktest();
+        }
+
+        function goToEnd() {
+            viewRange = {start: Math.max(0, data.length - 500), end: data.length};
+            runFullBacktest();
+        }
+
+        function zoomIn() {
+            const center = (viewRange.start + viewRange.end) / 2;
+            const range = (viewRange.end - viewRange.start) * 0.7;
+            viewRange.start = Math.max(0, Math.floor(center - range / 2));
+            viewRange.end = Math.min(data.length, Math.ceil(center + range / 2));
+            runFullBacktest();
+        }
+
+        function zoomOut() {
+            const center = (viewRange.start + viewRange.end) / 2;
+            const range = (viewRange.end - viewRange.start) * 1.5;
+            viewRange.start = Math.max(0, Math.floor(center - range / 2));
+            viewRange.end = Math.min(data.length, Math.ceil(center + range / 2));
+            runFullBacktest();
+        }
+
+        function exportToExcel() {
+            if (!allTrades.length) {
+                alert('No trades to export. Run backtest first.');
+                return;
+            }
+
+            const headers = [
+                'Trade ID', 'Direction', 'Entry Price', 'Entry Index', 
+                'Exit Price', 'Exit Reason', 'Exit Index',
+                'TP1', 'TP2', 'TP3', 'TP4', 'Trail Active',
+                'Capital Before', 'Capital After', 'P&L %', 'Market Regime'
+            ];
+
+            let csv = headers.join(',') + '\n';
+            
+            allTrades.forEach(trade => {
+                const pnlPct = ((trade.finalCapital - trade.capitalBefore) / trade.capitalBefore * 100).toFixed(2);
+                const row = [
+                    trade.id,
+                    trade.dir,
+                    trade.entry.toFixed(2),
+                    trade.entryIndex,
+                    trade.exitPrice.toFixed(2),
+                    trade.exitReason,
+                    trade.exitIndex,
+                    trade.tp1 ? 'Yes' : 'No',
+                    trade.tp2 ? 'Yes' : 'No',
+                    trade.tp3 ? 'Yes' : 'No',
+                    trade.tp4 ? 'Yes' : 'No',
+                    trade.trail ? 'Yes' : 'No',
+                    trade.capitalBefore.toFixed(2),
+                    trade.finalCapital.toFixed(2),
+                    pnlPct,
+                    trade.regime || 'UNKNOWN'
+                ];
+                csv += row.join(',') + '\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'sr_backtest_trades.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('Exported ' + allTrades.length + ' trades to CSV file!');
+        }
+
+        // ==================== OPTIMIZER CLASS ====================
+        class StrategyOptimizer {
+            constructor(data, backtestFunction) {
+                this.data = data;
+                this.backtest = backtestFunction;
+                this.results = [];
+                this.bestResult = null;
+                this.shouldStop = false;
+            }
+
+            async gridSearch(paramRanges, objectiveFunc = 'roi', onProgress = null) {
+                this.shouldStop = false;
+                console.log('Grid Search starting with seed=42...');
+                const startTime = Date.now();
+                this.results = [];
+                
+                const combinations = this.generateCombinations(paramRanges);
+                const total = combinations.length;
+                
+                for (let idx = 0; idx < combinations.length; idx++) {
+                    if (this.shouldStop) break;
+                    
+                    const params = combinations[idx];
+                    const result = this.evaluateParams(params, objectiveFunc);
+                    this.results.push(result);
+                    
+                    if (onProgress) {
+                        await onProgress(idx + 1, total, result);
+                    }
+                    
+                    if (idx % 10 === 0) {
+                        await new Promise(r => setTimeout(r, 10));
+                    }
+                }
+                
+                this.bestResult = this.results.reduce((best, curr) => 
+                    curr.score > best.score ? curr : best
+                );
+                
+                const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                console.log(`Grid Search completed in ${duration}s`);
+                
+                return this.bestResult;
+            }
+
+            async randomSearch(paramRanges, iterations = 100, objectiveFunc = 'roi', onProgress = null) {
+                this.shouldStop = false;
+                console.log('Random Search starting with seed=42...');
+                const startTime = Date.now();
+                this.results = [];
+                
+                for (let i = 0; i < iterations; i++) {
+                    if (this.shouldStop) break;
+                    
+                    const params = this.randomParams(paramRanges);
+                    const result = this.evaluateParams(params, objectiveFunc);
+                    this.results.push(result);
+                    
+                    if (onProgress) {
+                        await onProgress(i + 1, iterations, result);
+                    }
+                    
+                    if (i % 10 === 0) {
+                        await new Promise(r => setTimeout(r, 10));
+                    }
+                }
+                
+                this.bestResult = this.results.reduce((best, curr) => 
+                    curr.score > best.score ? curr : best
+                );
+                
+                const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                console.log(`Random Search completed in ${duration}s`);
+                
+                return this.bestResult;
+            }
+
+            async geneticAlgorithm(paramRanges, options = {}) {
+                const {
+                    populationSize = 30,
+                    generations = 15,
+                    mutationRate = 0.2,
+                    crossoverRate = 0.7,
+                    elitism = 0.1,
+                    objectiveFunc = 'roi',
+                    onProgress = null
+                } = options;
+                
+                this.shouldStop = false;
+                console.log('Genetic Algorithm starting with seed=42...');
+                const startTime = Date.now();
+                
+                let population = [];
+                for (let i = 0; i < populationSize; i++) {
+                    const params = this.randomParams(paramRanges);
+                    const result = this.evaluateParams(params, objectiveFunc);
+                    population.push(result);
+                }
+                
+                this.results = [...population];
+                const totalEvals = populationSize * generations;
+                let evalCount = populationSize;
+                
+                for (let gen = 0; gen < generations; gen++) {
+                    if (this.shouldStop) break;
+                    
+                    population.sort((a, b) => b.score - a.score);
+                    
+                    const bestOfGen = population[0];
+                    console.log(`Gen ${gen + 1}: Score ${bestOfGen.score.toFixed(2)}`);
+                    
+                    const eliteCount = Math.floor(populationSize * elitism);
+                    const newPopulation = population.slice(0, eliteCount);
+                    
+                    while (newPopulation.length < populationSize) {
+                        if (this.shouldStop) break;
+                        
+                        const parent1 = this.tournamentSelection(population);
+                        const parent2 = this.tournamentSelection(population);
+                        
+                        let child;
+                        if (Math.random() < crossoverRate) {
+                            child = this.crossover(parent1.params, parent2.params, paramRanges);
+                        } else {
+                            child = Math.random() < 0.5 ? {...parent1.params} : {...parent2.params};
+                        }
+                        
+                        if (Math.random() < mutationRate) {
+                            child = this.mutate(child, paramRanges);
+                        }
+                        
+                        const result = this.evaluateParams(child, objectiveFunc);
+                        newPopulation.push(result);
+                        this.results.push(result);
+                        evalCount++;
+                        
+                        if (onProgress) {
+                            await onProgress(evalCount, totalEvals, result);
+                        }
+                    }
+                    
+                    population = newPopulation;
+                    await new Promise(r => setTimeout(r, 10));
+                }
+                
+                this.bestResult = this.results.reduce((best, curr) => 
+                    curr.score > best.score ? curr : best
+                );
+                
+                const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                console.log(`Genetic Algorithm completed in ${duration}s`);
+                
+                return this.bestResult;
+            }
+
+            async bayesianOptimization(paramRanges, iterations = 100, objectiveFunc = 'roi', onProgress = null) {
+                this.shouldStop = false;
+                console.log('Bayesian Optimization starting with seed=42...');
+                const startTime = Date.now();
+                this.results = [];
+                
+                const initialSamples = 20;
+                for (let i = 0; i < initialSamples; i++) {
+                    if (this.shouldStop) break;
+                    const params = this.randomParams(paramRanges);
+                    const result = this.evaluateParams(params, objectiveFunc);
+                    this.results.push(result);
+                    
+                    if (onProgress) {
+                        await onProgress(i + 1, iterations, result);
+                    }
+                }
+                
+                for (let i = initialSamples; i < iterations; i++) {
+                    if (this.shouldStop) break;
+                    
+                    const topResults = this.results
+                        .sort((a, b) => b.score - a.score)
+                        .slice(0, 10);
+                    
+                    const baseParams = topResults[Math.floor(Math.random() * topResults.length)].params;
+                    const params = this.perturbParams(baseParams, paramRanges, 0.2);
+                    
+                    const result = this.evaluateParams(params, objectiveFunc);
+                    this.results.push(result);
+                    
+                    if (onProgress) {
+                        await onProgress(i + 1, iterations, result);
+                    }
+                    
+                    if (i % 10 === 0) {
+                        await new Promise(r => setTimeout(r, 10));
+                    }
+                }
+                
+                this.bestResult = this.results.reduce((best, curr) => 
+                    curr.score > best.score ? curr : best
+                );
+                
+                const duration = ((Date.now() - startTime) / 1000).toFixed(2);
+                console.log(`Bayesian Optimization completed in ${duration}s`);
+                
+                return this.bestResult;
+            }
+
+            evaluateParams(params, objectiveFunc) {
+                rng.reset(42);
+                
+                const backtestResults = this.backtest(this.data, params);
+                
+                let score;
+                switch (objectiveFunc) {
+                    case 'roi':
+                        score = backtestResults.roi;
+                        break;
+                    case 'sharpe':
+                        score = this.calculateSharpe(backtestResults.equity);
+                        break;
+                    case 'profit_factor':
+                        score = this.calculateProfitFactor(backtestResults.trades);
+                        break;
+                    case 'calmar':
+                        score = backtestResults.maxDD !== 0 ? backtestResults.roi / Math.abs(backtestResults.maxDD) : 0;
+                        break;
+                    case 'custom':
+                        score = backtestResults.roi * (backtestResults.winRate / 100) - Math.abs(backtestResults.maxDD);
+                        break;
+                    default:
+                        score = backtestResults.roi;
+                }
+                
+                return {
+                    params: {...params},
+                    score: score,
+                    roi: backtestResults.roi,
+                    winRate: backtestResults.winRate,
+                    maxDD: backtestResults.maxDD,
+                    totalTrades: backtestResults.totalTrades,
+                    finalCapital: backtestResults.finalCapital
+                };
+            }
+
+            generateCombinations(ranges) {
+                const keys = Object.keys(ranges);
+                if (keys.length === 0) return [{}];
+                
+                const [key, ...restKeys] = keys;
+                const values = ranges[key];
+                const restRanges = {};
+                restKeys.forEach(k => restRanges[k] = ranges[k]);
+                
+                const restCombinations = this.generateCombinations(restRanges);
+                const combinations = [];
+                
+                for (const value of values) {
+                    for (const rest of restCombinations) {
+                        combinations.push({[key]: value, ...rest});
+                    }
+                }
+                
+                return combinations;
+            }
+
+            randomParams(ranges) {
+                const params = {};
+                for (const [key, range] of Object.entries(ranges)) {
+                    if (Array.isArray(range)) {
+                        params[key] = range[Math.floor(Math.random() * range.length)];
+                    } else if (typeof range === 'object' && range.min !== undefined) {
+                        const {min, max, step = 1} = range;
+                        const steps = Math.floor((max - min) / step);
+                        params[key] = min + Math.floor(Math.random() * (steps + 1)) * step;
+                    }
+                }
+                return params;
+            }
+
+            perturbParams(baseParams, ranges, perturbFactor = 0.2) {
+                const params = {...baseParams};
+                for (const [key, range] of Object.entries(ranges)) {
+                    if (Math.random() < 0.5) continue;
+                    
+                    if (Array.isArray(range)) {
+                        const currentIdx = range.indexOf(params[key]);
+                        const perturbRange = Math.ceil(range.length * perturbFactor);
+                        const minIdx = Math.max(0, currentIdx - perturbRange);
+                        const maxIdx = Math.min(range.length - 1, currentIdx + perturbRange);
+                        params[key] = range[Math.floor(Math.random() * (maxIdx - minIdx + 1)) + minIdx];
+                    } else if (typeof range === 'object' && range.min !== undefined) {
+                        const {min, max, step = 1} = range;
+                        const currentVal = params[key];
+                        const perturbAmount = (max - min) * perturbFactor;
+                        const newMin = Math.max(min, currentVal - perturbAmount);
+                        const newMax = Math.min(max, currentVal + perturbAmount);
+                        const steps = Math.floor((newMax - newMin) / step);
+                        params[key] = newMin + Math.floor(Math.random() * (steps + 1)) * step;
+                    }
+                }
+                return params;
+            }
+
+            tournamentSelection(population, tournamentSize = 3) {
+                const tournament = [];
+                for (let i = 0; i < tournamentSize; i++) {
+                    const idx = Math.floor(Math.random() * population.length);
+                    tournament.push(population[idx]);
+                }
+                return tournament.reduce((best, curr) => curr.score > best.score ? curr : best);
+            }
+
+            crossover(parent1, parent2, ranges) {
+                const child = {};
+                for (const key of Object.keys(parent1)) {
+                    child[key] = Math.random() < 0.5 ? parent1[key] : parent2[key];
+                }
+                return child;
+            }
+
+            mutate(params, ranges) {
+                const mutatedParams = {...params};
+                const keys = Object.keys(ranges);
+                const keyToMutate = keys[Math.floor(Math.random() * keys.length)];
+                
+                const range = ranges[keyToMutate];
+                if (Array.isArray(range)) {
+                    mutatedParams[keyToMutate] = range[Math.floor(Math.random() * range.length)];
+                } else if (typeof range === 'object' && range.min !== undefined) {
+                    const {min, max, step = 1} = range;
+                    const steps = Math.floor((max - min) / step);
+                    mutatedParams[keyToMutate] = min + Math.floor(Math.random() * (steps + 1)) * step;
+                }
+                
+                return mutatedParams;
+            }
+
+            calculateSharpe(equity, riskFreeRate = 0) {
+                if (equity.length < 2) return 0;
+                
+                const returns = [];
+                for (let i = 1; i < equity.length; i++) {
+                    returns.push((equity[i].v - equity[i-1].v) / equity[i-1].v);
+                }
+                
+                const avgReturn = returns.reduce((a, b) => a + b, 0) / returns.length;
+                const variance = returns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / returns.length;
+                const stdDev = Math.sqrt(variance);
+                
+                return stdDev === 0 ? 0 : (avgReturn - riskFreeRate) / stdDev;
+            }
+
+            calculateProfitFactor(trades) {
+                if (!trades || trades.length === 0) return 0;
+                
+                let grossProfit = 0;
+                let grossLoss = 0;
+                
+                trades.forEach(trade => {
+                    const pnl = trade.finalCapital - trade.capitalBefore;
+                    if (pnl > 0) grossProfit += pnl;
+                    else grossLoss += Math.abs(pnl);
+                });
+                
+                return grossLoss === 0 ? grossProfit : grossProfit / grossLoss;
+            }
+
+            stop() {
+                this.shouldStop = true;
+            }
+        }
+
+        // ==================== OPTIMIZATION FUNCTIONS ====================
+        async function startOptimization() {
+            if (isOptimizing) return;
+            if (data.length < 100) {
+                alert('Load real data first or ensure mock data is generated!');
+                return;
+            }
+
+            isOptimizing = true;
+            updateRngModeDisplay('seeded', 42);
+            document.getElementById('btnOptimize').style.display = 'none';
+            document.getElementById('btnStopOpt').style.display = 'block';
+            document.getElementById('optimizationProgress').style.display = 'block';
+            document.getElementById('optimizationResults').style.display = 'none';
+
+            const method = document.getElementById('optimizeMethod').value;
+            const objectiveFunc = document.getElementById('objectiveFunc').value;
+            const iterations = parseInt(document.getElementById('iterations').value);
+            const generations = parseInt(document.getElementById('generations').value);
+            const mutation = parseFloat(document.getElementById('mutation').value);
+
+            const paramRanges = {
+                stopLoss: {min: 2, max: 6, step: 0.5},
+                tp1Level: {min: 2, max: 8, step: 0.5},
+                tp2Level: {min: 3, max: 12, step: 0.5},
+                tp3Level: {min: 4, max: 16, step: 0.5},
+                tp4Level: {min: 10, max: 30, step: 1},
+                trailStart: {min: 2, max: 8, step: 0.5},
+                trailOffset: {min: 1, max: 6, step: 0.5},
+                emaPeriod: {min: 60, max: 180, step: 10}
+            };
+
+            // UNIFIED OPTIMIZER - USES SAME generateSignals() FUNCTION
+            optimizer = new StrategyOptimizer(data, (d, params) => {
+                const tempParams = {...PARAMS, ...params};
+                
+                // USE UNIFIED SIGNAL GENERATION
+                const signals = generateSignals(d, tempParams, true);
+                const results = runBacktest(d, signals, tempParams.leverage, true);
+                
+                return {
+                    roi: results.roi,
+                    winRate: results.wr,
+                    maxDD: results.maxDD,
+                    totalTrades: results.total,
+                    finalCapital: results.cap,
+                    equity: results.equity,
+                    trades: allTrades
+                };
+            });
+
+            const onProgress = async (current, total, result) => {
+                const percent = Math.round((current / total) * 100);
+                document.getElementById('progressBar').style.width = percent + '%';
+                document.getElementById('progressText').textContent = `${percent}% (${current}/${total})`;
+                
+                const logDiv = document.getElementById('progressLog');
+                logDiv.innerHTML = `
+                    <div>Latest: Score ${result.score.toFixed(2)} | ROI ${result.roi.toFixed(2)}% | WR ${result.winRate.toFixed(1)}% | DD ${result.maxDD.toFixed(2)}%</div>
+                    ${logDiv.innerHTML}
+                `;
+                
+                if (logDiv.children.length > 3) {
+                    logDiv.removeChild(logDiv.lastChild);
+                }
+            };
+
+            try {
+                let bestResult;
+                
+                switch (method) {
+                    case 'grid':
+                        const gridRanges = {
+                            stopLoss: [2.5, 3.0, 3.5, 4.0, 4.5, 5.0],
+                            tp1Level: [1.5, 2.0, 2.5, 3.0],
+                            trailStart: [1.5, 2.0, 2.5, 3.0],
+                            emaPeriod: [80, 100, 120, 140]
+                        };
+                        bestResult = await optimizer.gridSearch(gridRanges, objectiveFunc, onProgress);
+                        break;
+                    
+                    case 'random':
+                        bestResult = await optimizer.randomSearch(paramRanges, iterations, objectiveFunc, onProgress);
+                        break;
+                    
+                    case 'genetic':
+                        bestResult = await optimizer.geneticAlgorithm(paramRanges, {
+                            populationSize: Math.max(20, Math.floor(iterations / 5)),
+                            generations: generations,
+                            mutationRate: mutation,
+                            objectiveFunc: objectiveFunc,
+                            onProgress: onProgress
+                        });
+                        break;
+                    
+                    case 'bayesian':
+                        bestResult = await optimizer.bayesianOptimization(paramRanges, iterations, objectiveFunc, onProgress);
+                        break;
+                }
+
+                displayOptimizationResults(bestResult);
+                
+            } catch (error) {
+                console.error('Optimization error:', error);
+                alert('Optimization failed: ' + error.message);
+            }
+
+            isOptimizing = false;
+            document.getElementById('btnOptimize').style.display = 'block';
+            document.getElementById('btnStopOpt').style.display = 'none';
+            updateRngModeDisplay('realistic');
+        }
+
+        function stopOptimization() {
+            if (optimizer) {
+                optimizer.stop();
+            }
+        }
+
+        function displayOptimizationResults(result) {
+            document.getElementById('optimizationResults').style.display = 'block';
+            
+            document.getElementById('bestScore').textContent = result.score.toFixed(2);
+            document.getElementById('bestROI').textContent = result.roi.toFixed(2) + '%';
+            document.getElementById('bestWR').textContent = result.winRate.toFixed(1) + '%';
+            document.getElementById('bestDD').textContent = result.maxDD.toFixed(2) + '%';
+            document.getElementById('bestTrades').textContent = result.totalTrades;
+
+            const paramsHTML = Object.entries(result.params)
+                .map(([key, value]) => `<strong>${key}:</strong> ${value}`)
+                .join(' | ');
+            
+            document.getElementById('bestParams').innerHTML = paramsHTML;
+        }
+
+        function applyBestParams() {
+            if (!optimizer || !optimizer.bestResult) {
+                alert('Run optimization first!');
+                return;
+            }
+
+            const best = optimizer.bestResult.params;
+            Object.assign(PARAMS, best);
+
+            for (const [key, value] of Object.entries(best)) {
+                const input = document.getElementById(key);
+                if (input) {
+                    input.value = value;
+                    const valSpan = document.getElementById('val' + key.charAt(0).toUpperCase() + key.slice(1));
+                    if (valSpan) valSpan.textContent = value;
+                }
+            }
+
+            updateCurrentDisplay();
+            runFullBacktest();
+            
+            alert('Best parameters applied successfully! Enable "Use Seeded RNG" checkbox to get exact same results as optimizer.');
+        }
+
+        function exportOptResults() {
+            if (!optimizer || !optimizer.results || optimizer.results.length === 0) {
+                alert('Run optimization first!');
+                return;
+            }
+
+            const headers = ['Score', 'ROI', 'WinRate', 'MaxDD', 'TotalTrades', 'FinalCapital'];
+            const paramKeys = Object.keys(optimizer.results[0].params);
+            
+            let csv = [...paramKeys, ...headers].join(',') + '\n';
+            
+            optimizer.results
+                .sort((a, b) => b.score - a.score)
+                .forEach(result => {
+                    const paramValues = paramKeys.map(k => result.params[k]);
+                    const metrics = [
+                        result.score.toFixed(2),
+                        result.roi.toFixed(2),
+                        result.winRate.toFixed(1),
+                        result.maxDD.toFixed(2),
+                        result.totalTrades,
+                        result.finalCapital.toFixed(2)
+                    ];
+                    csv += [...paramValues, ...metrics].join(',') + '\n';
+                });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'optimization_results.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('Exported ' + optimizer.results.length + ' optimization results!');
+        }
+
+        // ==================== INITIALIZATION ====================
+        data = generateMockData();
+        updateCurrentDisplay();
+        runFullBacktest();
+    </script>
+</body>
+</html>

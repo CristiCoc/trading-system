@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analiza Istorică ETF - Test Vizual</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e1b4b, #1e3a8a);
+    color: #fff;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    padding: 30px;
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    margin-bottom: 30px;
+    border: 2px solid rgba(34, 197, 94, 0.3);
+}
+
+.header h1 {
+    font-size: 36px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #22c55e, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.header p {
+    font-size: 16px;
+    color: #9ca3af;
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.btn {
+    padding: 15px 25px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: #fff;
+    text-align: center;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.btn-primary { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.btn-secondary { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+.card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.card h2 {
+    font-size: 22px;
+    margin-bottom: 15px;
+    color: #22c55e;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.stat-box {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    border-left: 4px solid #3b82f6;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+
+.stat-value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #fff;
+}
+
+.chart-container {
+    position: relative;
+    height: 400px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.table-container {
+    overflow-x: auto;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    padding: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+table th {
+    background: rgba(59, 130, 246, 0.3);
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.alert {
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.alert-success {
+    background: rgba(34, 197, 94, 0.2);
+    border-left: 4px solid #22c55e;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.2);
+    border-left: 4px solid #3b82f6;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.2);
+    border-left: 4px solid #f59e0b;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-left: 8px;
+}
+
+.badge-success { background: #22c55e; color: #000; }
+.badge-warning { background: #f59e0b; color: #000; }
+.badge-danger { background: #ef4444; color: #fff; }
+.badge-info { background: #3b82f6; color: #fff; }
+
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border-left: 3px solid #3b82f6;
+}
+
+.timeline-item:before {
+    content: '';
+    position: absolute;
+    left: -36px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #3b82f6;
+    border: 3px solid #0f172a;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 15px;
+    overflow: hidden;
+    position: relative;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    border-radius: 15px;
+    transition: width 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.log-container {
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    padding: 15px;
+    max-height: 300px;
+    overflow-y: auto;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #22c55e;
+}
+
+.log-entry {
+    margin-bottom: 5px;
+    padding: 5px;
+    border-left: 2px solid #22c55e;
+    padding-left: 10px;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 1024px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.correlation-meter {
+    position: relative;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 30px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+.correlation-fill {
+    position: absolute;
+    left: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    transition: all 0.5s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 15px;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.correlation-markers {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    pointer-events: none;
+}
+
+.correlation-marker {
+    font-size: 10px;
+    color: #9ca3af;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>📊 Analiză Istorică ETF - Laborator de Testare Vizuală</h1>
+        <p>Testează corelația dintre fluxurile ETF și mișcările prețului Bitcoin cu date istorice generate</p>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="btn btn-primary" onclick="generateMockData(100)">📦 Generează 100 Înregistrări</button>
+        <button class="btn btn-primary" onclick="generateMockData(500)">📦 Generează 500 Înregistrări</button>
+        <button class="btn btn-secondary" onclick="runCorrelationAnalysis()">📈 Analiză Corelație</button>
+        <button class="btn btn-secondary" onclick="runLagAnalysis()">⏰ Analiză Întârziere</button>
+        <button class="btn btn-warning" onclick="runPatternMatching()">🔍 Căutare Pattern-uri</button>
+        <button class="btn btn-danger" onclick="clearAllData()">🗑️ Șterge Date</button>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="card">
+        <h2>📊 Statistici Date</h2>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Total Înregistrări</div>
+                <div class="stat-value" id="totalRecords">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Perioadă Timp</div>
+                <div class="stat-value" id="timespan">--</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Flux ETF Mediu</div>
+                <div class="stat-value" id="avgETFFlow">$0M</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Schimbare Preț Medie</div>
+                <div class="stat-value" id="avgPriceChange">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Correlation Analysis -->
+    <div class="card" id="correlationCard" style="display:none">
+        <h2>📈 Analiza Corelației</h2>
+        
+        <div class="alert alert-info">
+            <strong>ℹ️ Ce este Corelația?</strong><br>
+            Măsoară cât de puternic influențează fluxurile ETF prețul Bitcoin. Interval: -1 (invers) la +1 (perfect pozitiv).
+            <br><strong>Corelație puternică (>0.5)</strong> înseamnă că fluxurile ETF sunt predictori fiabili ai prețului.
+        </div>
+
+        <div class="grid-2">
+            <div>
+                <h3 style="margin-bottom:15px">Corelație 1 Oră</h3>
+                <div class="correlation-meter">
+                    <div class="correlation-fill" id="corr1hFill">
+                        <span id="corr1hValue">0.00</span>
+                    </div>
+                    <div class="correlation-markers">
+                        <span class="correlation-marker">-1.0</span>
+                        <span class="correlation-marker">0</span>
+                        <span class="correlation-marker">+1.0</span>
+                    </div>
+                </div>
+                <div style="text-align:center;margin-top:10px">
+                    <span class="badge badge-info" id="corr1hStrength">--</span>
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom:15px">Corelație 4 Ore</h3>
+                <div class="correlation-meter">
+                    <div class="correlation-fill" id="corr4hFill">
+                        <span id="corr4hValue">0.00</span>
+                    </div>
+                    <div class="correlation-markers">
+                        <span class="correlation-marker">-1.0</span>
+                        <span class="correlation-marker">0</span>
+                        <span class="correlation-marker">+1.0</span>
+                    </div>
+                </div>
+                <div style="text-align:center;margin-top:10px">
+                    <span class="badge badge-info" id="corr4hStrength">--</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="correlationInterpretation" style="margin-top:20px"></div>
+
+        <h3 style="margin:20px 0 10px 0">Analiza pe Segmente</h3>
+        <div class="stats-grid">
+            <div class="stat-box" style="border-left-color:#22c55e">
+                <div class="stat-label">Intrări Mari (>$300M)</div>
+                <div class="stat-value" id="strongInflows">0</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#ef4444">
+                <div class="stat-label">Ieșiri Mari (<-$200M)</div>
+                <div class="stat-value" id="strongOutflows">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lag Window Analysis -->
+    <div class="card" id="lagCard" style="display:none">
+        <h2>⏰ Analiza Ferestrei de Întârziere</h2>
+        
+        <div class="alert alert-warning">
+            <strong>⏰ Ce este Fereastra de Întârziere?</strong><br>
+            Întârzierea de timp între fluxurile ETF și reacția prețului. Dacă cel mai bun lag este 4h, prețul reacționează de obicei la 4 ore după fluxurile ETF.
+        </div>
+
+        <div class="alert alert-success" id="bestLagAlert" style="display:none">
+            <strong id="bestLagTitle">🎯 CEA MAI BUNĂ FEREASTRĂ</strong>
+            <div id="bestLagDetails" style="margin-top:10px"></div>
+        </div>
+
+        <h3 style="margin:20px 0 10px 0">Toate Ferestrele de Întârziere Testate</h3>
+        <div class="table-container">
+            <table id="lagTable">
+                <thead>
+                    <tr>
+                        <th>Fereastră Întârziere</th>
+                        <th>Corelație</th>
+                        <th>Putere</th>
+                        <th>Succes Flux Pozitiv</th>
+                        <th>Succes Flux Negativ</th>
+                        <th>Mostre</th>
+                    </tr>
+                </thead>
+                <tbody id="lagTableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div id="lagRecommendations" style="margin-top:20px"></div>
+    </div>
+
+    <!-- Pattern Matching -->
+    <div class="card" id="patternCard" style="display:none">
+        <h2>🔍 Căutare Pattern-uri Similare</h2>
+        
+        <div class="alert alert-info">
+            <strong>🔍 Ce este Căutarea de Pattern-uri?</strong><br>
+            Găsește situații istorice similare cu fluxurile ETF actuale și arată ce s-a întâmplat apoi.
+            <br>Folosește toleranță de ±20% pentru potrivirea similară.
+        </div>
+
+        <!-- Current Scenario Input -->
+        <div style="background:rgba(139,92,246,0.2);padding:20px;border-radius:8px;margin-bottom:20px">
+            <h3 style="margin-bottom:15px">🎯 Scenariu de Test</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px">
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux Net ETF ($M)</label>
+                    <input type="number" id="testETFFlow" value="450" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+                <div>
+                    <label style="font-size:12px;color:#9ca3af;margin-bottom:5px;display:block">Flux IBIT ($M)</label>
+                    <input type="number" id="testIBITFlow" value="280" 
+                           style="width:100%;padding:12px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.3);color:#fff;font-size:16px">
+                </div>
+            </div>
+            <button class="btn btn-warning" onclick="runPatternMatching()" style="margin-top:15px;width:100%">
+                🔍 Găsește Pattern-uri Similare
+            </button>
+        </div>
+
+        <div id="patternPrediction" style="display:none"></div>
+
+        <h3 style="margin:20px 0 10px 0">Evenimente Istorice Similare</h3>
+        <div id="patternMatches"></div>
+    </div>
+
+    <!-- Timeline Visualization -->
+    <div class="card">
+        <h2>📅 Cronologie Istorică (Ultimele 20 Înregistrări)</h2>
+        <div class="timeline" id="timelineContainer">
+            <p style="color:#9ca3af">Generează date pentru a vedea cronologia...</p>
+        </div>
+    </div>
+
+    <!-- Console Log -->
+    <div class="card">
+        <h2>📝 Jurnal de Analiză</h2>
+        <div class="log-container" id="logContainer">
+            <div class="log-entry">[SISTEM] Laborator de Analiză Istorică ETF inițializat</div>
+        </div>
+    </div>
+</div>
+
+<!-- Import the ETF Historical Analysis Module -->
+<script src="etf-historical-analysis.js"></script>
+
+<script>
+// ============================================================================
+// ==================== GENERATOR DATE FALSE ==================================
+// ============================================================================
+
+function generateMockData(count) {
+    log('🎲 Se generează ' + count + ' înregistrări istorice false...');
+    
+    ETFHistoricalAnalysis.init();
+    
+    var basePrice = 67000;
+    var baseTime = Date.now() - (count * 60 * 60 * 1000); // Începe acum 'count' ore
+    
+    for (var i = 0; i < count; i++) {
+        // Simulează fluxuri ETF realiste
+        var etfFlow = generateRealisticETFFlow();
+        
+        // Simulează preț cu corelație la fluxurile ETF
+        // Corelație puternică: 0.7 influență de la ETF, 0.3 de la zgomot
+        var etfInfluence = etfFlow * 0.003; // $1M ETF = ~0.003% impact preț
+        var noise = (Math.random() - 0.5) * 2; // ±1% zgomot aleatoriu
+        var priceChange = etfInfluence * 0.7 + noise * 0.3;
+        
+        basePrice = basePrice * (1 + priceChange / 100);
+        
+        var mockETFData = {
+            netFlow: etfFlow,
+            ibit: etfFlow * 0.44, // BlackRock ~44%
+            arkb: etfFlow * 0.24,
+            fbtc: etfFlow * 0.18,
+            institutionalScore: etfFlow > 300 ? 8 : etfFlow < -200 ? 3 : 5
+        };
+        
+        var mockMarketData = {
+            change: priceChange,
+            volume: 30000000000 + Math.random() * 10000000000,
+            volRatio: 0.8 + Math.random() * 0.6
+        };
+        
+        // Simulează progresie timestamp
+        var timestamp = baseTime + (i * 60 * 60 * 1000);
+        
+        // Adaugă manual în datele istorice
+        addMockSnapshot(mockETFData, basePrice, mockMarketData, timestamp);
+    }
+    
+    ETFHistoricalAnalysis.save();
+    
+    log('✅ Au fost generate ' + count + ' înregistrări cu succes!');
+    log('📊 Perioadă: ' + (count / 24).toFixed(1) + ' zile');
+    
+    updateStatsDisplay();
+    updateTimeline();
+}
+
+function generateRealisticETFFlow() {
+    // Simulează distribuție realistă:
+    // 40% șansă: Intrare mare ($300M - $600M)
+    // 30% șansă: Flux mediu ($100M - $300M)
+    // 20% șansă: Flux mic (-$100M - $100M)
+    // 10% șansă: Ieșire mare (-$600M - -$200M)
+    
+    var rand = Math.random();
+    
+    if (rand < 0.4) {
+        // Intrare mare
+        return 300 + Math.random() * 300;
+    } else if (rand < 0.7) {
+        // Flux mediu
+        return 100 + Math.random() * 200;
+    } else if (rand < 0.9) {
+        // Flux mic
+        return -100 + Math.random() * 200;
+    } else {
+        // Ieșire mare
+        return -600 + Math.random() * 400;
+    }
+}
+
+function addMockSnapshot(etfData, price, marketData, timestamp) {
+    var snapshot = {
+        timestamp: timestamp,
+        date: new Date(timestamp).toISOString(),
+        etf: {
+            netFlow: etfData.netFlow || 0,
+            ibit: etfData.ibit || 0,
+            arkb: etfData.arkb || 0,
+            fbtc: etfData.fbtc || 0,
+            institutionalScore: etfData.institutionalScore || 5
+        },
+        price: price,
+        market: {
+            change24h: marketData.change || 0,
+            volume24h: marketData.volume || 0,
+            volRatio: marketData.volRatio || 1
+        }
+    };
+    
+    // Accesează datele interne direct (hack pentru testare)
+    if (!window._mockHistoricalData) {
+        window._mockHistoricalData = [];
+    }
+    window._mockHistoricalData.push(snapshot);
+    
+    // Injectează în modul
+    ETFHistoricalAnalysis.addDataPoint(etfData, price, marketData);
+}
+
+// ============================================================================
+// ==================== RULARE ANALIZE ========================================
+// ============================================================================
+
+function runCorrelationAnalysis() {
+    log('📈 Se rulează analiza corelației...');
+    
+    var result = ETFHistoricalAnalysis.getCorrelation();
+    
+    if (!result.success) {
+        log('❌ ' + result.message);
+        alert(result.message);
+        return;
+    }
+    
+    log('✅ Analiza corelației completă!');
+    log('   Corelație 1h: ' + result.overall.correlation1h + ' (' + result.overall.strength1h + ')');
+    log('   Corelație 4h: ' + result.overall.correlation4h + ' (' + result.overall.strength4h + ')');
+    
+    displayCorrelationResults(result);
+}
+
+function displayCorrelationResults(result) {
+    document.getElementById('correlationCard').style.display = 'block';
+    
+    // Corelație 1h
+    var corr1h = parseFloat(result.overall.correlation1h);
+    updateCorrelationMeter('corr1h', corr1h, result.overall.strength1h);
+    
+    // Corelație 4h
+    var corr4h = parseFloat(result.overall.correlation4h);
+    updateCorrelationMeter('corr4h', corr4h, result.overall.strength4h);
+    
+    // Interpretare
+    var interpHtml = '<div class="alert alert-success">';
+    interpHtml += '<strong>📊 Interpretare:</strong><br>';
+    result.interpretation.forEach(function(line) {
+        interpHtml += line + '<br>';
+    });
+    interpHtml += '</div>';
+    document.getElementById('correlationInterpretation').innerHTML = interpHtml;
+    
+    // Segmente
+    document.getElementById('strongInflows').textContent = result.segments.strongInflows.count;
+    document.getElementById('strongOutflows').textContent = result.segments.strongOutflows.count;
+    
+    // Derulare la card
+    document.getElementById('correlationCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateCorrelationMeter(id, value, strength) {
+    var fill = document.getElementById(id + 'Fill');
+    var valueSpan = document.getElementById(id + 'Value');
+    var strengthBadge = document.getElementById(id + 'Strength');
+    
+    // Calculează lățime (corelația este -1 la +1, avem nevoie 0% la 100%)
+    var width = ((value + 1) / 2) * 100;
+    
+    fill.style.width = width + '%';
+    valueSpan.textContent = value.toFixed(2);
+    
+    // Culoare bazată pe putere
+    if (Math.abs(value) >= 0.7) {
+        fill.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
+    } else if (Math.abs(value) >= 0.5) {
+        fill.style.background = 'linear-gradient(90deg, #3b82f6, #2563eb)';
+    } else if (Math.abs(value) >= 0.3) {
+        fill.style.background = 'linear-gradient(90deg, #f59e0b, #d97706)';
+    } else {
+        fill.style.background = 'linear-gradient(90deg, #9ca3af, #6b7280)';
+    }
+    
+    // Mapare putere în română
+    var strengthRO = {
+        'VERY STRONG': 'FOARTE PUTERNIC',
+        'STRONG': 'PUTERNIC',
+        'MODERATE': 'MODERAT',
+        'WEAK': 'SLAB',
+        'VERY WEAK': 'FOARTE SLAB'
+    };
+    
+    strengthBadge.textContent = strengthRO[strength] || strength;
+    strengthBadge.className = 'badge ' + 
+        (strength.includes('VERY STRONG') ? 'badge-success' :
+         strength.includes('STRONG') ? 'badge-info' :
+         strength.includes('MODERATE') ? 'badge-warning' : 'badge-danger');
+}
+
+function runLagAnalysis() {
+    log('⏰ Se rulează analiza ferestrei de întârziere...');
+    
+    var result = ETFHistoricalAnalysis.getLagWindows();
+    
+    if (!result.success) {
+        log('❌ ' + result.message);
+        alert(result.message);
+        return;
+    }
+    
+    log('✅ Analiza ferestrei de întârziere completă!');
+    log('   Cel mai bun lag: ' + result.bestLag.lagLabel + ' (corelație: ' + result.bestLag.correlation + ')');
+    
+    displayLagResults(result);
+}
+
+function displayLagResults(result) {
+    document.getElementById('lagCard').style.display = 'block';
+    
+    // Alertă cel mai bun Lag
+    var bestLagAlert = document.getElementById('bestLagAlert');
+    bestLagAlert.style.display = 'block';
+    
+    document.getElementById('bestLagTitle').textContent = '🎯 CEA MAI BUNĂ FEREASTRĂ: ' + result.bestLag.lagLabel;
+    
+    var detailsHtml = '';
+    detailsHtml += '<strong>Corelație:</strong> ' + result.bestLag.correlation + ' (' + result.bestLag.strength + ')<br>';
+    detailsHtml += '<strong>Rata de Succes Flux Pozitiv:</strong> ' + result.bestLag.positiveFlowSuccess + '<br>';
+    detailsHtml += '<strong>Rata de Succes Flux Negativ:</strong> ' + result.bestLag.negativeFlowSuccess + '<br>';
+    detailsHtml += '<strong>Mostre Analizate:</strong> ' + result.bestLag.samples;
+    document.getElementById('bestLagDetails').innerHTML = detailsHtml;
+    
+    // Tabel
+    var tbody = document.getElementById('lagTableBody');
+    tbody.innerHTML = '';
+    
+    result.allLags.forEach(function(lag) {
+        var row = tbody.insertRow();
+        
+        var isBest = lag.lag === result.bestLag.lag;
+        if (isBest) {
+            row.style.background = 'rgba(34, 197, 94, 0.1)';
+            row.style.border = '2px solid #22c55e';
+        }
+        
+        row.innerHTML = `
+            <td><strong>${lag.lagLabel}</strong> ${isBest ? '<span class="badge badge-success">CEL MAI BUN</span>' : ''}</td>
+            <td>${lag.correlation}</td>
+            <td><span class="badge badge-info">${lag.strength}</span></td>
+            <td style="color:#22c55e">${lag.positiveFlowSuccess}</td>
+            <td style="color:#ef4444">${lag.negativeFlowSuccess}</td>
+            <td>${lag.samples}</td>
+        `;
+    });
+    
+    // Recomandări
+    var recHtml = '<div class="alert alert-success">';
+    recHtml += '<strong>💡 Recomandări Trading:</strong><br>';
+    result.recommendation.forEach(function(rec) {
+        recHtml += rec + '<br>';
+    });
+    recHtml += '</div>';
+    document.getElementById('lagRecommendations').innerHTML = recHtml;
+    
+    document.getElementById('lagCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function runPatternMatching() {
+    log('🔍 Se rulează căutarea de pattern-uri...');
+    
+    var testETFFlow = parseFloat(document.getElementById('testETFFlow').value);
+    var testIBITFlow = parseFloat(document.getElementById('testIBITFlow').value);
+    
+    var testETF = {
+        netFlow: testETFFlow,
+        ibit: testIBITFlow
+    };
+    
+    var result = ETFHistoricalAnalysis.findPatterns(testETF, 67500);
+    
+    if (!result.success) {
+        log('❌ ' + result.message);
+        alert(result.message);
+        return;
+    }
+    
+    log('✅ Căutarea de pattern-uri completă!');
+    log('   Găsite ' + result.matchCount + ' pattern-uri similare');
+    log('   Predicție: ' + result.prediction);
+    
+    displayPatternResults(result, testETF);
+}
+
+function displayPatternResults(result, testETF) {
+    document.getElementById('patternCard').style.display = 'block';
+    
+    // Predicție
+    var predDiv = document.getElementById('patternPrediction');
+    predDiv.style.display = 'block';
+    
+    var predClass = result.prediction.includes('suggests +') ? 'alert-success' :
+                    result.prediction.includes('suggests -') ? 'alert-warning' : 'alert-info';
+    
+    var predHtml = '<div class="alert ' + predClass + '">';
+    predHtml += '<strong>🔮 PREDICȚIE:</strong><br>';
+    predHtml += result.prediction + '<br><br>';
+    predHtml += '<strong>Scenariu Test:</strong> Flux Net ETF = $' + testETF.netFlow + 'M, IBIT = $' + testETF.ibit + 'M<br>';
+    predHtml += '<strong>Potriviri Găsite:</strong> ' + result.matchCount + ' evenimente similare<br><br>';
+    predHtml += '<strong>Rezultate Istorice Medii:</strong><br>';
+    predHtml += '• 1 oră: ' + result.averageOutcomes.avg1h + '<br>';
+    predHtml += '• 4 ore: ' + result.averageOutcomes.avg4h + '<br>';
+    predHtml += '• 12 ore: ' + result.averageOutcomes.avg12h;
+    predHtml += '</div>';
+    
+    predDiv.innerHTML = predHtml;
+    
+    // Potriviri
+    var matchesDiv = document.getElementById('patternMatches');
+    
+    if (result.topMatches && result.topMatches.length > 0) {
+        var matchHtml = '';
+        
+        result.topMatches.forEach(function(match, idx) {
+            var color = match.similarity === 'HIGH' ? '#22c55e' : '#3b82f6';
+            
+            matchHtml += '<div style="background:rgba(0,0,0,0.3);padding:15px;margin-bottom:10px;border-left:4px solid ' + color + ';border-radius:8px">';
+            matchHtml += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">';
+            matchHtml += '<strong>' + (idx + 1) + '. ' + new Date(match.timestamp).toLocaleString('ro-RO') + '</strong>';
+            
+            var similarityRO = match.similarity === 'HIGH' ? 'MARE' : 'MEDIE';
+            matchHtml += '<span class="badge ' + (match.similarity === 'HIGH' ? 'badge-success' : 'badge-info') + '">' + similarityRO + '</span>';
+            matchHtml += '</div>';
+            matchHtml += '<div style="font-size:13px;color:#9ca3af;line-height:1.8">';
+            matchHtml += '<strong>Flux ETF:</strong> $' + match.etfFlow.toFixed(0) + 'M | ';
+            matchHtml += '<strong>IBIT:</strong> $' + match.ibitFlow.toFixed(0) + 'M<br>';
+            matchHtml += '<strong>Preț:</strong> $' + match.price.toFixed(0) + '<br>';
+            matchHtml += '<strong>Rezultate:</strong> ';
+            matchHtml += '1h = <span style="color:' + (parseFloat(match.change1h) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change1h + '%</span> | ';
+            matchHtml += '4h = <span style="color:' + (parseFloat(match.change4h) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change4h + '%</span> | ';
+            matchHtml += '12h = <span style="color:' + (parseFloat(match.change12h) > 0 ? '#22c55e' : '#ef4444') + '">' + match.change12h + '%</span>';
+            matchHtml += '</div>';
+            matchHtml += '</div>';
+        });
+        
+        matchesDiv.innerHTML = matchHtml;
+    } else {
+        matchesDiv.innerHTML = '<div class="alert alert-warning">Nu s-au găsit pattern-uri similare. Încearcă valori diferite pentru fluxul ETF sau generează mai multe date.</div>';
+    }
+    
+    document.getElementById('patternCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================================================
+// ==================== ACTUALIZĂRI UI ========================================
+// ============================================================================
+
+function updateStatsDisplay() {
+    var stats = ETFHistoricalAnalysis.getStats();
+    
+    document.getElementById('totalRecords').textContent = stats.totalRecords;
+    document.getElementById('timespan').textContent = stats.timespan || '--';
+    
+    // Calculează medii
+    if (window._mockHistoricalData && window._mockHistoricalData.length > 0) {
+        var data = window._mockHistoricalData;
+        
+        var avgETF = data.reduce(function(sum, d) { return sum + d.etf.netFlow; }, 0) / data.length;
+        document.getElementById('avgETFFlow').textContent = '$' + avgETF.toFixed(0) + 'M';
+        
+        var avgChange = data.reduce(function(sum, d) { return sum + (d.market.change24h || 0); }, 0) / data.length;
+        document.getElementById('avgPriceChange').textContent = avgChange.toFixed(2) + '%';
+    }
+}
+
+function updateTimeline() {
+    var container = document.getElementById('timelineContainer');
+    
+    if (!window._mockHistoricalData || window._mockHistoricalData.length === 0) {
+        container.innerHTML = '<p style="color:#9ca3af">Nu sunt date disponibile. Generează mai întâi date false.</p>';
+        return;
+    }
+    
+    var data = window._mockHistoricalData.slice(-20); // Ultimele 20 înregistrări
+    var html = '';
+    
+    data.reverse().forEach(function(record) {
+        var flowColor = record.etf.netFlow > 0 ? '#22c55e' : '#ef4444';
+        var changeColor = record.market.change24h > 0 ? '#22c55e' : '#ef4444';
+        
+        html += '<div class="timeline-item" style="border-left-color:' + flowColor + '">';
+        html += '<div style="font-size:11px;color:#9ca3af;margin-bottom:5px">' + new Date(record.timestamp).toLocaleString('ro-RO') + '</div>';
+        html += '<div style="font-size:14px;margin-bottom:8px">';
+        html += '<strong>Flux ETF:</strong> <span style="color:' + flowColor + '">$' + record.etf.netFlow.toFixed(0) + 'M</span> | ';
+        html += '<strong>IBIT:</strong> $' + record.etf.ibit.toFixed(0) + 'M';
+        html += '</div>';
+        html += '<div style="font-size:13px;color:#9ca3af">';
+        html += '<strong>Preț:</strong> $' + record.price.toFixed(0) + ' | ';
+        html += '<strong>Schimbare:</strong> <span style="color:' + changeColor + '">' + (record.market.change24h > 0 ? '+' : '') + record.market.change24h.toFixed(2) + '%</span>';
+        html += '</div>';
+        html += '</div>';
+    });
+    
+    container.innerHTML = html;
+}
+
+function clearAllData() {
+    if (!confirm('⚠️ Aceasta va șterge toate datele generate. Continui?')) {
+        return;
+    }
+    
+    ETFHistoricalAnalysis.clearData();
+    window._mockHistoricalData = [];
+    
+    log('🗑️ Toate datele au fost șterse');
+    
+    // Resetare UI
+    document.getElementById('correlationCard').style.display = 'none';
+    document.getElementById('lagCard').style.display = 'none';
+    document.getElementById('patternCard').style.display = 'none';
+    
+    updateStatsDisplay();
+    updateTimeline();
+}
+
+function log(message) {
+    var container = document.getElementById('logContainer');
+    var timestamp = new Date().toLocaleTimeString('ro-RO');
+    var entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.textContent = '[' + timestamp + '] ' + message;
+    container.appendChild(entry);
+    container.scrollTop = container.scrollHeight;
+}
+
+// Inițializare
+ETFHistoricalAnalysis.init();
+log('✅ Modulul de Analiză Istorică ETF încărcat');
+log('📊 Gata de testare! Generează date false pentru a începe.');
+updateStatsDisplay();
+</script>
+
+</body>
+</html>

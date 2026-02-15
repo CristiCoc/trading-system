@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Long vs Short Profitability Analyzer</title>
+    <meta charset="utf-8">
+    <script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #0c0e15;
+            color: #d1d4dc;
+            overflow: hidden;
+        }
+        .header {
+            background: #131722;
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a2e39;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #f0b90b;
+        }
+        .pair-selector select {
+            background: #1e222d;
+            border: 1px solid #2a2e39;
+            color: #d1d4dc;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 450px;
+            height: calc(100vh - 56px);
+            gap: 1px;
+            background: #2a2e39;
+        }
+        .chart-section {
+            background: #131722;
+            padding: 10px;
+        }
+        #mainChart {
+            height: 100%;
+            background: #131722;
+        }
+        .sidebar {
+            background: #131722;
+            padding: 15px;
+            overflow-y: auto;
+        }
+        .comparison-card {
+            background: linear-gradient(135deg, #1e222d 0%, #2a2e39 100%);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 2px solid #f0b90b;
+        }
+        .comparison-title {
+            color: #f0b90b;
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .vs-container {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .direction-box {
+            background: #131722;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s;
+        }
+        .direction-box.winner {
+            border: 3px solid #16a34a;
+            box-shadow: 0 0 20px rgba(22, 163, 74, 0.3);
+            transform: scale(1.05);
+        }
+        .direction-box.loser {
+            opacity: 0.6;
+            border: 1px solid #2a2e39;
+        }
+        .direction-label {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .direction-label.long { color: #16a34a; }
+        .direction-label.short { color: #dc2626; }
+        .direction-profit {
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+        .direction-trades {
+            font-size: 11px;
+            color: #848e9c;
+        }
+        .vs-badge {
+            background: #f0b90b;
+            color: #131722;
+            padding: 8px 12px;
+            border-radius: 50%;
+            font-weight: 900;
+            font-size: 14px;
+        }
+        .winner-badge {
+            background: #16a34a;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            position: absolute;
+            top: -10px;
+            right: 10px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .metric-card {
+            background: #131722;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .metric-label {
+            font-size: 10px;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+        .metric-value {
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .recommendation {
+            background: linear-gradient(135deg, #16a34a 0%, #059669 100%);
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            text-align: center;
+        }
+        .recommendation-text {
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+        }
+        .recommendation-subtext {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            transition: all 0.3s;
+            color: white;
+            margin-bottom: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f0b90b 0%, #d4a00a 100%);
+            color: #131722;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(240, 185, 11, 0.4);
+        }
+        .stats-section {
+            background: #1e222d;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .stats-title {
+            color: #f0b90b;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #2a2e39;
+            font-size: 11px;
+        }
+        .stat-label {
+            color: #848e9c;
+        }
+        .stat-value {
+            color: #d1d4dc;
+            font-weight: 600;
+        }
+        .positive { color: #16a34a !important; }
+        .negative { color: #dc2626 !important; }
+        .neutral { color: #f0b90b !important; }
+        .trade-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        .trade-item {
+            background: #131722;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            border-left: 3px solid;
+        }
+        .trade-item.long { border-left-color: #16a34a; }
+        .trade-item.short { border-left-color: #dc2626; }
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        .spinner {
+            border: 3px solid #2a2e39;
+            border-top: 3px solid #f0b90b;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Long vs Short Profitability Analyzer</h1>
+        <div class="pair-selector">
+            <select id="pairSelector" onchange="changePair()">
+                <option value="BTCUSDT">BTC/USDT</option>
+                <option value="ETHUSDT">ETH/USDT</option>
+                <option value="XRPUSDT">XRP/USDT</option>
+                <option value="HBARUSDT">HBAR/USDT</option>
+                <option value="BNBUSDT">BNB/USDT</option>
+                <option value="SOLUSDT">SOL/USDT</option>
+                <option value="ADAUSDT">ADA/USDT</option>
+                <option value="DOGEUSDT">DOGE/USDT</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="chart-section">
+            <div id="mainChart"></div>
+        </div>
+        
+        <div class="sidebar">
+            <button class="btn btn-primary" onclick="runAnalysis()">
+                🚀 ANALYZE LONG vs SHORT
+            </button>
+            
+            <div id="results" style="display: none;">
+                <div class="comparison-card">
+                    <div class="comparison-title">🎯 PROFITABILITY COMPARISON</div>
+                    
+                    <div class="vs-container">
+                        <div class="direction-box" id="longBox">
+                            <div class="direction-label long">🟢 LONG TRADES</div>
+                            <div class="direction-profit positive" id="longProfit">+0%</div>
+                            <div class="direction-trades" id="longTrades">0 trades</div>
+                        </div>
+                        
+                        <div class="vs-badge">VS</div>
+                        
+                        <div class="direction-box" id="shortBox">
+                            <div class="direction-label short">🔴 SHORT TRADES</div>
+                            <div class="direction-profit negative" id="shortProfit">+0%</div>
+                            <div class="direction-trades" id="shortTrades">0 trades</div>
+                        </div>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Long Win Rate</div>
+                            <div class="metric-value positive" id="longWinRate">0%</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Short Win Rate</div>
+                            <div class="metric-value negative" id="shortWinRate">0%</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Long Avg Win</div>
+                            <div class="metric-value positive" id="longAvgWin">$0</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Short Avg Win</div>
+                            <div class="metric-value negative" id="shortAvgWin">$0</div>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation" id="recommendation">
+                        <div class="recommendation-text" id="recText">Analyzing...</div>
+                        <div class="recommendation-subtext" id="recSubtext">Please wait...</div>
+                    </div>
+                </div>
+                
+                <div class="stats-section">
+                    <div class="stats-title">📈 DETAILED STATISTICS</div>
+                    <div class="stat-row">
+                        <span class="stat-label">Total Trades:</span>
+                        <span class="stat-value neutral" id="totalTrades">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Long Trades Count:</span>
+                        <span class="stat-value positive" id="longTradesCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Short Trades Count:</span>
+                        <span class="stat-value negative" id="shortTradesCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Best Long Trade:</span>
+                        <span class="stat-value positive" id="bestLong">$0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Best Short Trade:</span>
+                        <span class="stat-value negative" id="bestShort">$0</span>
+                    </div>
+                </div>
+                
+                <div class="stats-section">
+                    <div class="stats-title">📋 RECENT TRADES</div>
+                    <div class="trade-list" id="tradeList"></div>
+                </div>
+            </div>
+            
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <div style="color: #f0b90b; font-weight: 600;">Analyzing trades...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const INITIAL_CAPITAL = 10000;
+        const SLIPPAGE = 5;
+        const COMMISSION_VALUE = 0.03;
+        const SAR_START_BASE = 0.035;
+        const SAR_INC_BASE = 0.086;
+        const SAR_MAX_BASE = 0.356;
+        const VOLUME_MULT = 3.28;
+        const VOLUME_LENGTH = 35;
+        const EMA_FILTER_ENABLED = true;
+        const EMA_LENGTH = 132;
+        const EMA_SOURCE = 'close';
+        const RSI_LENGTH = 38;
+        const RSI_SOURCE = 'close';
+        const RANGE_PERIOD = 10;
+        const RANGE_MULT = 1.94;
+        const ADX_FILTER_ENABLED = true;
+        const ADX_DI_LENGTH = 10;
+        const ADX_SMOOTHING = 11;
+        const ADX_THRESHOLD = 38;
+        const STOP_LOSS_PERCENT = 9.41 * 0.01;
+        const LEVERAGE = 2;
+        const PERCENT_OF_EQUITY_TO_TRADE = 95 * 0.01;
+        
+        let currentPair = 'BTCUSDT';
+        let mainChart = null;
+        let candleSeries = null;
+        let historicalData = [];
+        
+        function initChart() {
+            const container = document.getElementById('mainChart');
+            mainChart = LightweightCharts.createChart(container, {
+                width: container.clientWidth,
+                height: container.clientHeight,
+                layout: {
+                    background: { color: '#131722' },
+                    textColor: '#d1d4dc',
+                },
+                grid: {
+                    vertLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                    horzLines: { color: 'rgba(42, 46, 57, 0.5)' },
+                },
+                timeScale: {
+                    timeVisible: true,
+                    borderColor: '#2a2e39',
+                },
+            });
+            
+            candleSeries = mainChart.addCandlestickSeries({
+                upColor: '#16a34a',
+                downColor: '#dc2626',
+                borderUpColor: '#16a34a',
+                borderDownColor: '#dc2626',
+                wickUpColor: '#16a34a',
+                wickDownColor: '#dc2626',
+            });
+        }
+        
+        async function loadData() {
+            try {
+                const START_DATE = '2022-01-01';
+                const startDate = new Date(START_DATE).getTime();
+                const endDate = Date.now();
+                
+                let allData = [];
+                let currentEndTime = endDate;
+                const limit = 1000;
+                let requestCount = 0;
+                const maxRequests = 50;
+                
+                console.log(`📥 Loading ${currentPair} from ${START_DATE}...`);
+                
+                while (currentEndTime > startDate && requestCount < maxRequests) {
+                    const url = `https://api.binance.com/api/v3/klines?symbol=${currentPair}&interval=4h&limit=${limit}&endTime=${currentEndTime}`;
+                    
+                    const response = await fetch(url);
+                    
+                    if (!response.ok) {
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        continue;
+                    }
+                    
+                    const klines = await response.json();
+                    if (klines.length === 0) break;
+                    
+                    const chunkData = klines.map(k => ({
+                        time: k[0] / 1000,
+                        open: parseFloat(k[1]),
+                        high: parseFloat(k[2]),
+                        low: parseFloat(k[3]),
+                        close: parseFloat(k[4]),
+                        volume: parseFloat(k[5])
+                    }));
+                    
+                    allData = [...chunkData, ...allData];
+                    currentEndTime = klines[0][0] - 1;
+                    requestCount++;
+                    
+                    const oldestDate = new Date(klines[0][0]);
+                    
+                    if (oldestDate <= new Date(START_DATE)) break;
+                    
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                
+                const uniqueData = [];
+                const seen = new Set();
+                for (const candle of allData) {
+                    if (!seen.has(candle.time)) {
+                        seen.add(candle.time);
+                        uniqueData.push(candle);
+                    }
+                }
+                
+                historicalData = uniqueData.sort((a, b) => a.time - b.time);
+                
+                const startTimestamp = new Date(START_DATE).getTime() / 1000;
+                historicalData = historicalData.filter(d => d.time >= startTimestamp);
+                
+                console.log(`✓ Total loaded: ${historicalData.length} candles`);
+                
+                if (candleSeries) {
+                    candleSeries.setData(historicalData);
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Data load error:', error);
+                return false;
+            }
+        }
+        
+        function changePair() {
+            currentPair = document.getElementById('pairSelector').value;
+            historicalData = [];
+            document.getElementById('results').style.display = 'none';
+        }
+        
+        function calculateVolumeSMA(data) {
+            const sma = [];
+            for (let i = 0; i < data.length; i++) {
+                if (i < VOLUME_LENGTH - 1) {
+                    sma.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - VOLUME_LENGTH + 1; j <= i; j++) {
+                        sum += data[j].volume;
+                    }
+                    sma.push(sum / VOLUME_LENGTH);
+                }
+            }
+            return sma;
+        }
+        
+        function calculateSAR(df) {
+            const result = [];
+            if (df.length < 2) return result;
+            
+            let isUpTrend = true;
+            let sar = df[0].low;
+            let ep = df[0].high;
+            let af = SAR_START_BASE;
+            
+            result.push({ time: df[0].time, value: sar });
+            
+            for (let i = 1; i < df.length; i++) {
+                sar = sar + af * (ep - sar);
+                
+                if (isUpTrend) {
+                    if (i >= 2) {
+                        sar = Math.min(sar, df[i-1].low, df[i-2].low);
+                    } else {
+                        sar = Math.min(sar, df[i-1].low);
+                    }
+                    
+                    if (df[i].low <= sar) {
+                        isUpTrend = false;
+                        sar = ep;
+                        ep = df[i].low;
+                        af = SAR_START_BASE;
+                    } else {
+                        if (df[i].high > ep) {
+                            ep = df[i].high;
+                            af = Math.min(af + SAR_INC_BASE, SAR_MAX_BASE);
+                        }
+                    }
+                } else {
+                    if (i >= 2) {
+                        sar = Math.max(sar, df[i-1].high, df[i-2].high);
+                    } else {
+                        sar = Math.max(sar, df[i-1].high);
+                    }
+                    
+                    if (df[i].high >= sar) {
+                        isUpTrend = true;
+                        sar = ep;
+                        ep = df[i].high;
+                        af = SAR_START_BASE;
+                    } else {
+                        if (df[i].low < ep) {
+                            ep = df[i].low;
+                            af = Math.min(af + SAR_INC_BASE, SAR_MAX_BASE);
+                        }
+                    }
+                }
+                
+                result.push({ time: df[i].time, value: sar });
+            }
+            
+            return result;
+        }
+        
+        function calculateEMA(df, source, length) {
+            const result = [];
+            const data = df.map(d => d[source]);
+            const multiplier = 2 / (length + 1);
+            
+            let ema = data[0];
+            result.push({ time: df[0].time, value: ema });
+            
+            for (let i = 1; i < data.length; i++) {
+                ema = (data[i] - ema) * multiplier + ema;
+                result.push({ time: df[i].time, value: ema });
+            }
+            
+            return result;
+        }
+        
+        function calculateRSI(df, source, length) {
+            const result = [];
+            const series = df.map(d => d[source]);
+            const n = series.length;
+            
+            const delta = [];
+            for (let i = 0; i < n; i++) {
+                delta.push(i === 0 ? 0 : series[i] - series[i-1]);
+            }
+            
+            const gain = delta.map(d => d > 0 ? d : 0);
+            const loss = delta.map(d => d < 0 ? -d : 0);
+            
+            const alpha = 1.0 / length;
+            const avg_gain = [];
+            const avg_loss = [];
+            
+            let sum_gain = 0;
+            let sum_loss = 0;
+            
+            for (let i = 0; i < Math.min(length, n); i++) {
+                sum_gain += gain[i];
+                sum_loss += loss[i];
+                avg_gain.push(sum_gain / (i + 1));
+                avg_loss.push(sum_loss / (i + 1));
+            }
+            
+            for (let i = length; i < n; i++) {
+                avg_gain.push(alpha * gain[i] + (1 - alpha) * avg_gain[i-1]);
+                avg_loss.push(alpha * loss[i] + (1 - alpha) * avg_loss[i-1]);
+            }
+            
+            for (let i = 0; i < n; i++) {
+                let rsi = 50;
+                if (i >= length - 1) {
+                    if (avg_loss[i] === 0) {
+                        rsi = 100;
+                    } else if (avg_gain[i] === 0) {
+                        rsi = 0;
+                    } else {
+                        const rs = avg_gain[i] / avg_loss[i];
+                        rsi = 100 - (100 / (1 + rs));
+                    }
+                }
+                result.push({ time: df[i].time, value: rsi });
+            }
+            
+            return result;
+        }
+        
+        function calculateRangeFilter(df) {
+            const src = df.map(d => d.open);
+            const n = df.length;
+            
+            const src_change = [0];
+            for (let i = 1; i < n; i++) {
+                src_change.push(Math.abs(src[i] - src[i-1]));
+            }
+            
+            const avrng = [];
+            const alpha = 2 / (RANGE_PERIOD + 1);
+            avrng.push(src_change[0]);
+            for (let i = 1; i < n; i++) {
+                avrng.push(alpha * src_change[i] + (1 - alpha) * avrng[i-1]);
+            }
+            
+            const wper = RANGE_PERIOD * 2 - 1;
+            const smoothAlpha = 2 / (wper + 1);
+            const smoothrng = [];
+            smoothrng.push(avrng[0] * RANGE_MULT);
+            for (let i = 1; i < n; i++) {
+                smoothrng.push((smoothAlpha * avrng[i] + (1 - smoothAlpha) * (smoothrng[i-1] / RANGE_MULT)) * RANGE_MULT);
+            }
+            
+            const filt = [];
+            const upward = [];
+            const downward = [];
+            
+            filt.push(src[0]);
+            upward.push(0);
+            downward.push(0);
+            
+            for (let i = 1; i < n; i++) {
+                let filtValue;
+                
+                if (src[i] > filt[i-1]) {
+                    const candidate = src[i] - smoothrng[i];
+                    filtValue = candidate < filt[i-1] ? filt[i-1] : candidate;
+                } else {
+                    const candidate = src[i] + smoothrng[i];
+                    filtValue = candidate > filt[i-1] ? filt[i-1] : candidate;
+                }
+                
+                filt.push(filtValue);
+                
+                if (filtValue > filt[i-1]) {
+                    upward.push(upward[i-1] + 1);
+                    downward.push(0);
+                } else if (filtValue < filt[i-1]) {
+                    upward.push(0);
+                    downward.push(downward[i-1] + 1);
+                } else {
+                    upward.push(upward[i-1]);
+                    downward.push(downward[i-1]);
+                }
+            }
+            
+            return { smoothrng, filt, upward, downward };
+        }
+        
+        function calculateADX(df) {
+            const high = df.map(d => d.high);
+            const low = df.map(d => d.low);
+            const close = df.map(d => d.close);
+            const n = df.length;
+            
+            const true_range = [];
+            const dm_plus = [];
+            const dm_minus = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (i === 0) {
+                    true_range.push(high[i] - low[i]);
+                    dm_plus.push(0);
+                    dm_minus.push(0);
+                } else {
+                    const tr1 = high[i] - low[i];
+                    const tr2 = Math.abs(high[i] - close[i-1]);
+                    const tr3 = Math.abs(low[i] - close[i-1]);
+                    true_range.push(Math.max(tr1, tr2, tr3));
+                    
+                    const high_diff = high[i] - high[i-1];
+                    const low_diff = low[i-1] - low[i];
+                    
+                    dm_plus.push((high_diff > low_diff && high_diff > 0) ? high_diff : 0);
+                    dm_minus.push((low_diff > high_diff && low_diff > 0) ? low_diff : 0);
+                }
+            }
+            
+            const alpha = 1 / ADX_DI_LENGTH;
+            const tr_smooth = [true_range[0]];
+            const dm_plus_smooth = [dm_plus[0]];
+            const dm_minus_smooth = [dm_minus[0]];
+            
+            for (let i = 1; i < n; i++) {
+                tr_smooth.push(alpha * true_range[i] + (1 - alpha) * tr_smooth[i-1]);
+                dm_plus_smooth.push(alpha * dm_plus[i] + (1 - alpha) * dm_plus_smooth[i-1]);
+                dm_minus_smooth.push(alpha * dm_minus[i] + (1 - alpha) * dm_minus_smooth[i-1]);
+            }
+            
+            const di_plus = [];
+            const di_minus = [];
+            const dx = [];
+            
+            for (let i = 0; i < n; i++) {
+                if (tr_smooth[i] === 0) {
+                    di_plus.push(0);
+                    di_minus.push(0);
+                    dx.push(0);
+                } else {
+                    const plus = 100 * dm_plus_smooth[i] / tr_smooth[i];
+                    const minus = 100 * dm_minus_smooth[i] / tr_smooth[i];
+                    di_plus.push(plus);
+                    di_minus.push(minus);
+                    dx.push((plus + minus === 0) ? 0 : 100 * Math.abs(plus - minus) / (plus + minus));
+                }
+            }
+            
+            const adx = [];
+            for (let i = 0; i < n; i++) {
+                if (i < ADX_SMOOTHING - 1) {
+                    adx.push(0);
+                } else {
+                    let sum = 0;
+                    for (let j = i - ADX_SMOOTHING + 1; j <= i; j++) {
+                        sum += dx[j];
+                    }
+                    adx.push(sum / ADX_SMOOTHING);
+                }
+            }
+            
+            return { di_plus, di_minus, adx };
+        }
+        
+        async function runAnalysis() {
+            document.getElementById('loading').style.display = 'flex';
+            document.getElementById('results').style.display = 'none';
+            
+            if (historicalData.length === 0) {
+                const success = await loadData();
+                if (!success) {
+                    alert('Failed to load data');
+                    document.getElementById('loading').style.display = 'none';
+                    return;
+                }
+            }
+            
+            const volume_sma = calculateVolumeSMA(historicalData);
+            const emaData = calculateEMA(historicalData, EMA_SOURCE, EMA_LENGTH);
+            const rsiData = calculateRSI(historicalData, RSI_SOURCE, RSI_LENGTH);
+            const sarData = calculateSAR(historicalData);
+            const { smoothrng, filt, upward, downward } = calculateRangeFilter(historicalData);
+            const { adx } = calculateADX(historicalData);
+            
+            const signals = [];
+            for (let i = 0; i < historicalData.length; i++) {
+                const df = historicalData[i];
+                
+                const Volume_condt = i >= VOLUME_LENGTH && df.volume > (volume_sma[i] * VOLUME_MULT);
+                const isEMAFilterEnabledAndCloseAboveMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] > emaData[i].value;
+                const isEMAFilterEnabledAndCloseBelowMA = EMA_FILTER_ENABLED && 
+                    i < emaData.length && df[EMA_SOURCE] < emaData[i].value;
+                
+                const L_rsi = i < rsiData.length && rsiData[i].value < 80;
+                const S_rsi = i < rsiData.length && rsiData[i].value > 20;
+                
+                const hband = filt[i] + smoothrng[i];
+                const lband = filt[i] - smoothrng[i];
+                const L_RF = df.high > hband && upward[i] > 0;
+                const S_RF = df.low < lband && downward[i] > 0;
+                
+                const isADXFilterEnabledAndAboveThreshold = ADX_FILTER_ENABLED && 
+                    i < adx.length && adx[i] > ADX_THRESHOLD;
+                
+                const L_sar = i < sarData.length && sarData[i].value < df.close;
+                const S_sar = i < sarData.length && sarData[i].value > df.close;
+                
+                const longCondition = L_rsi && L_RF && Volume_condt && L_sar && 
+                                     isADXFilterEnabledAndAboveThreshold && 
+                                     isEMAFilterEnabledAndCloseAboveMA;
+                
+                const shortCondition = S_rsi && S_RF && Volume_condt && S_sar && 
+                                      isADXFilterEnabledAndAboveThreshold && 
+                                      isEMAFilterEnabledAndCloseBelowMA;
+                
+                signals.push({ long: longCondition, short: shortCondition });
+            }
+            
+            let enteredLongs = 0;
+            let skippedLongs = 0;
+            let enteredShorts = 0;
+            let skippedShorts = 0;
+            
+            const longSignals = signals.filter(s => s.long).length;
+            const shortSignals = signals.filter(s => s.short).length;
+            
+            console.log('\n🎯 SIGNALS DETECTED:');
+            console.log(`   🟢 LONG Signals: ${longSignals}`);
+            console.log(`   🔴 SHORT Signals: ${shortSignals}`);
+            console.log(`   📊 Total Signals: ${longSignals + shortSignals}\n`);
+            
+            const longTrades = [];
+            const shortTrades = [];
+            
+            let position_size = 0;
+            let position_avg_price = 0;
+            let position_entry_time = null;
+            let equity = INITIAL_CAPITAL;
+            
+            const calculate_contracts = (price) => {
+                return (PERCENT_OF_EQUITY_TO_TRADE * equity / price * LEVERAGE);
+            };
+            
+            const is_in_long_position = () => position_size > 0;
+            const is_in_short_position = () => position_size < 0;
+            
+            const close_position = (price, reason, timestamp, isLong) => {
+                if (position_size === 0) return;
+                
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                
+                let exit_price, pnl;
+                if (isLong) {
+                    exit_price = price - slippage_amount;
+                    pnl = position_size * (exit_price - position_avg_price);
+                } else {
+                    exit_price = price + slippage_amount;
+                    pnl = Math.abs(position_size) * (position_avg_price - exit_price);
+                }
+                
+                const transaction_value = Math.abs(position_size) * exit_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                const net_pnl = pnl - commission;
+                
+                equity += net_pnl;
+                
+                const trade = {
+                    type: isLong ? 'long' : 'short',
+                    entry: position_avg_price,
+                    exit: exit_price,
+                    pnl: net_pnl,
+                    pnlPct: (net_pnl / (Math.abs(position_size) * position_avg_price)) * 100,
+                    time: timestamp,
+                    reason: reason
+                };
+                
+                if (isLong) {
+                    longTrades.push(trade);
+                } else {
+                    shortTrades.push(trade);
+                }
+                
+                position_size = 0;
+                position_avg_price = 0;
+                position_entry_time = null;
+            };
+            
+            const strategy_entry_long = (price, timestamp) => {
+                if (is_in_long_position()) return;
+                
+                if (is_in_short_position()) {
+                    close_position(price, 'Reverse', timestamp, false);
+                }
+                
+                const contracts = calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price + slippage_amount;
+                
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                position_size = contracts;
+                position_avg_price = entry_price;
+                position_entry_time = timestamp;
+                equity -= commission;
+            };
+            
+            const strategy_entry_short = (price, timestamp) => {
+                if (is_in_short_position()) return;
+                
+                if (is_in_long_position()) {
+                    close_position(price, 'Reverse', timestamp, true);
+                }
+                
+                const contracts = calculate_contracts(price);
+                const tick_size = 0.01;
+                const slippage_amount = SLIPPAGE * tick_size;
+                const entry_price = price - slippage_amount;
+                
+                const transaction_value = contracts * entry_price;
+                const commission = transaction_value * (COMMISSION_VALUE / 100);
+                
+                position_size = -contracts;
+                position_avg_price = entry_price;
+                position_entry_time = timestamp;
+                equity -= commission;
+            };
+            
+            const start_index = Math.max(VOLUME_LENGTH, RSI_LENGTH, EMA_LENGTH, ADX_SMOOTHING) + 10;
+            
+            for (let i = start_index; i < historicalData.length; i++) {
+                const current_bar = historicalData[i];
+                const current_price = current_bar.close;
+                const timestamp = current_bar.time;
+                
+                const slLongClose = is_in_long_position() && 
+                    current_price < position_avg_price * (1 - STOP_LOSS_PERCENT);
+                const slShortClose = is_in_short_position() && 
+                    current_price > position_avg_price * (1 + STOP_LOSS_PERCENT);
+                
+                if (slLongClose) {
+                    close_position(current_price, 'SL Long', timestamp, true);
+                }
+                
+                if (slShortClose) {
+                    close_position(current_price, 'SL Short', timestamp, false);
+                }
+                
+                if (signals[i].long) {
+                    if (!is_in_long_position()) {
+                        strategy_entry_long(current_price, timestamp);
+                        enteredLongs++;
+                    } else {
+                        skippedLongs++;
+                    }
+                }
+                
+                if (signals[i].short) {
+                    if (!is_in_short_position()) {
+                        strategy_entry_short(current_price, timestamp);
+                        enteredShorts++;
+                    } else {
+                        skippedShorts++;
+                    }
+                }
+            }
+            
+            if (position_size !== 0) {
+                const final_price = historicalData[historicalData.length - 1].close;
+                const final_time = historicalData[historicalData.length - 1].time;
+                close_position(final_price, 'Final', final_time, position_size > 0);
+            }
+            
+            console.log('\n========================================');
+            console.log('📊 RESULTS');
+            console.log('========================================');
+            console.log(`🟢 LONG: ${longTrades.length} trades`);
+            console.log(`🔴 SHORT: ${shortTrades.length} trades`);
+            console.log(`📈 TOTAL: ${longTrades.length + shortTrades.length} trades`);
+            console.log('\n📊 SIGNAL EXECUTION:');
+            console.log(`   🟢 Entered LONG: ${enteredLongs} | Skipped: ${skippedLongs}`);
+            console.log(`   🔴 Entered SHORT: ${enteredShorts} | Skipped: ${skippedShorts}`);
+            console.log('========================================\n');
+            
+            const longProfit = longTrades.reduce((sum, t) => sum + t.pnl, 0);
+            const shortProfit = shortTrades.reduce((sum, t) => sum + t.pnl, 0);
+            const totalProfit = longProfit + shortProfit;
+            
+            const longWins = longTrades.filter(t => t.pnl > 0).length;
+            const shortWins = shortTrades.filter(t => t.pnl > 0).length;
+            const longWinRate = longTrades.length > 0 ? (longWins / longTrades.length * 100) : 0;
+            const shortWinRate = shortTrades.length > 0 ? (shortWins / shortTrades.length * 100) : 0;
+            
+            const longAvgWin = longWins > 0 
+                ? longTrades.filter(t => t.pnl > 0).reduce((sum, t) => sum + t.pnl, 0) / longWins : 0;
+            const shortAvgWin = shortWins > 0
+                ? shortTrades.filter(t => t.pnl > 0).reduce((sum, t) => sum + t.pnl, 0) / shortWins : 0;
+            
+            const bestLong = Math.max(...longTrades.map(t => t.pnl), 0);
+            const bestShort = Math.max(...shortTrades.map(t => t.pnl), 0);
+            
+            displayResults({
+                longProfit,
+                shortProfit,
+                longTrades: longTrades.length,
+                shortTrades: shortTrades.length,
+                longWinRate,
+                shortWinRate,
+                longAvgWin,
+                shortAvgWin,
+                bestLong,
+                bestShort,
+                allTrades: [...longTrades, ...shortTrades],
+                totalProfit
+            });
+            
+            const markers = [];
+            longTrades.forEach(t => {
+                markers.push({
+                    time: t.time,
+                    position: 'belowBar',
+                    color: t.pnl > 0 ? '#16a34a' : '#dc2626',
+                    shape: 'arrowUp',
+                    size: 2,
+                    text: 'L'
+                });
+            });
+            
+            shortTrades.forEach(t => {
+                markers.push({
+                    time: t.time,
+                    position: 'aboveBar',
+                    color: t.pnl > 0 ? '#16a34a' : '#dc2626',
+                    shape: 'arrowDown',
+                    size: 2,
+                    text: 'S'
+                });
+            });
+            
+            candleSeries.setMarkers(markers);
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+        }
+        
+        function displayResults(data) {
+            const longProfitPct = (data.longProfit / INITIAL_CAPITAL) * 100;
+            const shortProfitPct = (data.shortProfit / INITIAL_CAPITAL) * 100;
+            
+            document.getElementById('longProfit').textContent = 
+                `${data.longProfit >= 0 ? '+' : ''}${longProfitPct.toFixed(2)}%`;
+            document.getElementById('shortProfit').textContent = 
+                `${data.shortProfit >= 0 ? '+' : ''}${shortProfitPct.toFixed(2)}%`;
+            
+            document.getElementById('longTrades').textContent = `${data.longTrades} trades`;
+            document.getElementById('shortTrades').textContent = `${data.shortTrades} trades`;
+            
+            document.getElementById('longWinRate').textContent = `${data.longWinRate.toFixed(1)}%`;
+            document.getElementById('shortWinRate').textContent = `${data.shortWinRate.toFixed(1)}%`;
+            
+            document.getElementById('longAvgWin').textContent = `$${data.longAvgWin.toFixed(2)}`;
+            document.getElementById('shortAvgWin').textContent = `$${data.shortAvgWin.toFixed(2)}`;
+            
+            document.getElementById('totalTrades').textContent = data.longTrades + data.shortTrades;
+            document.getElementById('longTradesCount').textContent = data.longTrades;
+            document.getElementById('shortTradesCount').textContent = data.shortTrades;
+            document.getElementById('bestLong').textContent = `$${data.bestLong.toFixed(2)}`;
+            document.getElementById('bestShort').textContent = `$${data.bestShort.toFixed(2)}`;
+            
+            const longBox = document.getElementById('longBox');
+            const shortBox = document.getElementById('shortBox');
+            
+            longBox.classList.remove('winner', 'loser');
+            shortBox.classList.remove('winner', 'loser');
+            longBox.innerHTML = longBox.innerHTML.replace(/<div class="winner-badge">.*?<\/div>/, '');
+            shortBox.innerHTML = shortBox.innerHTML.replace(/<div class="winner-badge">.*?<\/div>/, '');
+            
+            if (data.longProfit > data.shortProfit) {
+                longBox.classList.add('winner');
+                shortBox.classList.add('loser');
+                longBox.innerHTML += '<div class="winner-badge">🏆 WINNER</div>';
+                
+                document.getElementById('recText').textContent = '🟢 TRADE LONG ONLY';
+                document.getElementById('recSubtext').textContent = 
+                    `Long trades are ${((data.longProfit / Math.abs(data.shortProfit) - 1) * 100).toFixed(0)}% more profitable`;
+            } else {
+                shortBox.classList.add('winner');
+                longBox.classList.add('loser');
+                shortBox.innerHTML += '<div class="winner-badge">🏆 WINNER</div>';
+                
+                document.getElementById('recText').textContent = '🔴 TRADE SHORT ONLY';
+                document.getElementById('recSubtext').textContent = 
+                    `Short trades are ${((data.shortProfit / Math.abs(data.longProfit) - 1) * 100).toFixed(0)}% more profitable`;
+            }
+            
+            const tradeList = document.getElementById('tradeList');
+            const recentTrades = data.allTrades.slice(-10).reverse();
+            
+            tradeList.innerHTML = recentTrades.map(t => `
+                <div class="trade-item ${t.type}">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                        <strong>${t.type.toUpperCase()}</strong>
+                        <span class="${t.pnl > 0 ? 'positive' : 'negative'}">
+                            ${t.pnl > 0 ? '+' : ''}${t.pnlPct.toFixed(2)}%
+                        </span>
+                    </div>
+                    <div style="color: #848e9c;">
+                        Entry: $${t.entry.toFixed(2)} → Exit: $${t.exit.toFixed(2)}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        window.addEventListener('load', () => {
+            initChart();
+        });
+        
+        window.addEventListener('resize', () => {
+            if (mainChart) {
+                const container = document.getElementById('mainChart');
+                mainChart.applyOptions({
+                    width: container.clientWidth,
+                    height: container.clientHeight
+                });
+            }
+        });
+    </script>
+</body>
+</html>
